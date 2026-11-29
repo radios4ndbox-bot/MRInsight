@@ -53,6 +53,10 @@ revoke all on public.dispositivi, public.sessioni_approvate, public.richieste_ac
 grant select, insert, update, delete on public.dispositivi to authenticated;
 grant select, delete on public.sessioni_approvate to authenticated;
 -- richieste_accesso: nessun privilegio per anon e authenticated
+-- l'Edge Function (service_role) ha i suoi permessi: vedi anche 0005_permessi_funzione.sql
+grant select, insert, update, delete on public.richieste_accesso  to service_role;
+grant select, update                 on public.dispositivi        to service_role;
+grant select, insert                 on public.sessioni_approvate to service_role;
 
 alter table public.dispositivi        enable row level security;
 alter table public.sessioni_approvate enable row level security;

@@ -62,7 +62,7 @@ Incolla `supabase/migrations/0003_pagine_appunti.sql` nel SQL Editor e premi **R
 
 ### Fase 7: accesso con QR dal telefono
 
-**1. Database.** Nel SQL Editor incolla `supabase/migrations/0004_accesso_qr.sql` e premi **Run**.
+**1. Database.** Nel SQL Editor incolla `supabase/migrations/0004_accesso_qr.sql` e premi **Run**, poi fai lo stesso con `0005_permessi_funzione.sql` (permessi della funzione).
 
 **2. Edge Function.** In Supabase apri **Edge Functions → Deploy a new function → Via Editor**:
 - nome: `accesso-qr` (esattamente così);
