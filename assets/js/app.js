@@ -5,6 +5,7 @@ import * as auth from './auth.js';
 import * as inattivita from './inattivita.js';
 import { inserisciLogo, ICONE, copiaTesto } from './ui.js';
 import { apriProgress, salvaInSospeso } from './progress.js';
+import * as chiave from './chiave.js';
 
 const $ = (id) => document.getElementById(id);
 const ROTTE_PRIVATE = ['progress', 'reports', 'sicurezza'];
@@ -14,7 +15,10 @@ const stato = {
   dentro: false,          // sessione aal2 attiva
   provaRls: null,         // esito del test RLS a livello aal1 (solo in memoria)
   registrazione: null,    // { factorId } durante una registrazione in corso
+  approva: null,          // id della richiesta QR da approvare (telefono)
 };
+
+const idApprovaDaHash = () => (location.hash.match(/^#\/approva\/([0-9a-f-]{36})$/) || [])[1] || null;
 
 // ───────────────────────── utilità di interfaccia ─────────────────────────
 
@@ -22,7 +26,8 @@ function mostraVista(nome) {
   document.querySelectorAll('.vista').forEach((v) => { v.hidden = v.dataset.vista !== nome; });
   const privata = ROTTE_PRIVATE.includes(nome);
   $('navDock').hidden = !privata;
-  $('pillSessione').hidden = !privata;
+  $('pillSessione').hidden = !privata || chiave.modoChiave;
+  if (nome !== 'login') chiave.fermaQr();
   $('btnEsci').hidden = !(privata || nome === 'mfa' || nome === 'registra');
   if (privata) aggiornaDock(nome);
   const fuoco = document.querySelector(`.vista[data-vista="${nome}"] input:not([type=hidden])`);
@@ -78,17 +83,21 @@ function occupato(btn, si) {
 /** Decide dove andare in base a sessione e livello di garanzia. */
 async function instrada() {
   if (!configurato) return mostraVista('config');
+  stato.approva = idApprovaDaHash() || stato.approva;
 
-  if (inattivita.giaScaduta()) {
+  if (!chiave.modoChiave && inattivita.giaScaduta()) {
     await esci('local', 'Sessione chiusa per inattività.');
     return;
   }
 
   const sessione = await auth.sessioneCorrente();
+  if (stato.approva) return mostraApprova(stato.approva);
   if (!sessione) return vaiAlLogin();
 
   const aal = await auth.livello();
   if (aal.currentLevel === 'aal2') return entra();
+  // PC entrato con il QR approvato dal telefono
+  if (await chiave.accessoForte()) return entra();
 
   const { verificati } = await auth.fattori();
   if (verificati.length) return mostraMfa(verificati);
@@ -103,6 +112,74 @@ function vaiAlLogin(msg = '', tipo = '') {
   $('formLogin').reset();
   messaggio('msgLogin', msg, tipo);
   mostraVista('login');
+  // su un telefono non ancora registrato il QR non serve: si parte da password + codice
+  mostraPannelloLogin(window.matchMedia('(max-width: 720px)').matches ? 'password' : 'qr');
+}
+
+function mostraPannelloLogin(quale) {
+  $('pannelloQr').hidden = quale !== 'qr';
+  $('pannelloPassword').hidden = quale !== 'password';
+  if (quale === 'qr') {
+    chiave.avviaQr({
+      img: $('qrImmagine'), attesa: $('qrAttesa'), codice: $('qrCodice'), stato: $('qrStato'), nuovo: $('btnNuovoQr'),
+    }, async () => {
+      inattivita.registraAttivita();
+      toast('Accesso approvato dal telefono');
+      await instrada();
+    });
+  } else {
+    chiave.fermaQr();
+    setTimeout(() => $('inEmail').focus(), 60);
+  }
+}
+
+// ───────────────────────── telefono: approvazione di un PC ─────────────────────────
+
+async function mostraApprova(id) {
+  const conSessione = !!(await auth.sessioneCorrente().catch(() => null));
+  mostraVista('approva');
+  $('btnEsci').hidden = true;
+  $('dettagliApprova').hidden = true;
+  $('subApprova').textContent = 'Controlla che il codice sia lo stesso mostrato sul PC.';
+  messaggio('msgApprova', '');
+  if (!conSessione || !chiave.modoChiave) {
+    messaggio('msgApprova', 'Questo dispositivo non è registrato come chiave. Accedi con email, password e codice, poi in Sicurezza registralo come chiave. Usa il browser che si apre quando inquadri un QR.', 'warn');
+    $('lnkHubApprova').textContent = conSessione ? 'Vai all’hub' : 'Accedi';
+    return;
+  }
+  $('lnkHubApprova').textContent = 'Vai all’hub';
+  try {
+    const r = await chiave.leggiRichiesta(id);
+    if (r.stato !== 'attesa') {
+      messaggio('msgApprova', r.stato === 'scaduta' ? 'Il QR è scaduto: sul PC ne compare uno nuovo, inquadralo di nuovo.' : 'Questa richiesta è già stata usata.', 'warn');
+      return;
+    }
+    $('codiceApprova').textContent = r.codice;
+    const ora = new Date(r.creato).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+    $('infoApprova').textContent = `${r.info || 'PC'} · richiesta delle ${ora}`;
+    $('dettagliApprova').hidden = false;
+  } catch (e) {
+    messaggio('msgApprova', e.message || messaggioErrore(e), 'fail');
+  }
+}
+
+async function suDecisione(approva) {
+  const id = stato.approva;
+  if (!id) return;
+  const btn = approva ? $('btnApprova') : $('btnRifiuta');
+  occupato(btn, true);
+  try {
+    await chiave.decidi(id, approva);
+    $('dettagliApprova').hidden = true;
+    messaggio('msgApprova', approva ? 'Fatto: il PC sta entrando nell’hub.' : 'Accesso rifiutato.', approva ? 'ok' : '');
+    $('subApprova').textContent = approva ? 'Accesso approvato.' : 'Richiesta rifiutata.';
+  } catch (e) {
+    messaggio('msgApprova', e.message || messaggioErrore(e), 'fail');
+  } finally {
+    occupato(btn, false);
+    stato.approva = null;
+    history.replaceState(null, '', `${location.pathname}#/progress`);
+  }
 }
 
 async function suLogin(ev) {
@@ -214,7 +291,7 @@ async function mostraPrimaRegistrazione() {
 
 async function entra() {
   stato.dentro = true;
-  inattivita.avvia({
+  if (!chiave.modoChiave) inattivita.avvia({
     avviso: (s) => { $('bannerInattivita').hidden = false; $('secondiInattivita').textContent = s; $('pillSessione').classList.add('scade'); },
     ripreso: () => { $('bannerInattivita').hidden = true; $('pillSessione').classList.remove('scade'); },
     scaduto: () => esci('local', 'Sessione chiusa dopo 1 ora di inattività.'),
@@ -226,6 +303,8 @@ async function entra() {
 const rottaCorrente = () => (location.hash.match(/^#\/([a-z-]+)/) || [])[1] || '';
 
 async function suRotta() {
+  const idApprova = idApprovaDaHash();
+  if (idApprova) { stato.approva = idApprova; await mostraApprova(idApprova); return; }
   if (!stato.dentro) return;
   const r = rottaCorrente();
   const rotta = ROTTE_PRIVATE.includes(r) ? r : ROTTA_INIZIALE;
@@ -234,7 +313,99 @@ async function suRotta() {
     controllaFattori();
     await apriProgress({ toast });
   }
-  if (rotta === 'sicurezza') await Promise.all([caricaStato(), caricaFattori()]);
+  if (rotta === 'sicurezza') await Promise.all([caricaStato(), caricaFattori(), caricaChiavi(), caricaPc()]);
+}
+
+// ───────────────────────── telefono come chiave e PC collegati ─────────────────────────
+
+const ICONA_PC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M8 20h8M12 16v4"/></svg>';
+const quando = (t) => (t ? new Date(t).toLocaleString('it-IT', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—');
+
+function rigaElenco({ icona, nome, info, pulsante, onClick }) {
+  const li = document.createElement('li');
+  li.className = 'fattore';
+  li.innerHTML = `<span class="fattore-ico">${icona}</span><span class="fattore-nome"></span><span class="fattore-info"></span>`;
+  li.querySelector('.fattore-nome').textContent = nome;
+  li.querySelector('.fattore-info').textContent = info;
+  if (pulsante) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'btn-rimuovi';
+    b.textContent = pulsante;
+    b.addEventListener('click', onClick);
+    li.appendChild(b);
+  }
+  return li;
+}
+
+async function caricaChiavi() {
+  messaggio('msgChiavi', '');
+  const lista = $('listaChiavi');
+  try {
+    const [elenco, mia, aal] = await Promise.all([chiave.elencoChiavi(), chiave.sessioneQuestoDispositivo(), auth.livello()]);
+    const attive = elenco.filter((d) => !d.revocato);
+    lista.replaceChildren(...attive.map((d) => rigaElenco({
+      icona: ICONA_TELEFONO,
+      nome: d.session_id === mia ? `${d.nome} (questo dispositivo)` : d.nome,
+      info: `registrato ${quando(d.creato)} · ultimo uso ${quando(d.ultimo_uso)}`,
+      pulsante: 'Revoca',
+      onClick: async () => {
+        // eslint-disable-next-line no-alert
+        if (!window.confirm(`Revocare «${d.nome}»? Non potrà più approvare accessi né leggere i dati.`)) return;
+        try { await chiave.revocaChiave(d.id); toast('Chiave revocata'); await caricaChiavi(); } catch (e) { messaggio('msgChiavi', messaggioErrore(e), 'fail'); }
+      },
+    })));
+    const b = $('badgeChiavi');
+    b.className = `badge ${attive.length ? 'ok' : 'warn'}`;
+    b.textContent = attive.length ? `${attive.length} ${attive.length === 1 ? 'chiave' : 'chiavi'}` : 'nessuna';
+    const giaChiave = chiave.modoChiave || attive.some((d) => d.session_id === mia);
+    const puo = aal.currentLevel === 'aal2' && !giaChiave;
+    $('registraChiave').hidden = !puo;
+    const nota = $('notaChiave');
+    nota.hidden = puo;
+    nota.textContent = giaChiave ? 'Questo dispositivo è una chiave: resta collegato e approva i QR.'
+      : 'Per registrare un telefono, aprilo sul telefono e accedi con email, password e codice («Altri metodi»).';
+  } catch (e) {
+    const manca = e && (e.code === 'PGRST205' || e.code === '42P01');
+    messaggio('msgChiavi', manca ? 'Database da aggiornare: esegui supabase/migrations/0004_accesso_qr.sql nel SQL Editor.' : messaggioErrore(e), 'fail');
+  }
+}
+
+async function suRegistraChiave() {
+  const btn = $('btnRegistraChiave');
+  occupato(btn, true);
+  try {
+    await chiave.registraChiave($('inNomeChiave').value.trim() || 'Telefono');
+    toast('Dispositivo registrato come chiave');
+    // ricarico: il client Supabase ora usa la sessione persistente
+    setTimeout(() => location.reload(), 600);
+  } catch (e) {
+    messaggio('msgChiavi', messaggioErrore(e), 'fail');
+    occupato(btn, false);
+  }
+}
+
+async function caricaPc() {
+  const lista = $('listaPc');
+  try {
+    const elenco = await chiave.elencoPc();
+    const mia = await chiave.sessioneQuestoDispositivo();
+    lista.replaceChildren(...elenco.map((p) => rigaElenco({
+      icona: ICONA_PC,
+      nome: p.session_id === mia ? `${p.info || 'PC'} (questo PC)` : (p.info || 'PC'),
+      info: `entrato ${quando(p.creato)} · scade ${quando(p.scade)}`,
+      pulsante: 'Chiudi',
+      onClick: async () => {
+        try { await chiave.chiudiPc(p.session_id); toast('Accesso del PC chiuso'); await caricaPc(); } catch (e) { toast(messaggioErrore(e), 'fail'); }
+      },
+    })));
+    const b = $('badgePc');
+    b.className = 'badge';
+    b.textContent = elenco.length ? `${elenco.length} attivi` : 'nessuno';
+  } catch (_) {
+    lista.replaceChildren();
+    $('badgePc').textContent = '—';
+  }
 }
 
 async function controllaFattori() {
@@ -262,8 +433,10 @@ async function caricaStato() {
   const { data: { user } } = await sb.auth.getUser();
 
   const aal = await auth.livello();
-  esiti.push(rigaControllo(lista, 'Secondo fattore', aal.currentLevel === 'aal2' ? 'ok' : 'fail',
-    aal.currentLevel === 'aal2' ? 'sessione aal2 (password + TOTP)' : `livello ${aal.currentLevel}`));
+  const forte = aal.currentLevel === 'aal2' || await chiave.accessoForte();
+  esiti.push(rigaControllo(lista, 'Accesso abilitato', forte ? 'ok' : 'fail',
+    aal.currentLevel === 'aal2' ? `password + TOTP${chiave.modoChiave ? ' · questo dispositivo è la chiave' : ''}`
+      : forte ? 'approvato dal telefono (vale al massimo 12 ore)' : `livello ${aal.currentLevel}`));
 
   const { verificati } = await auth.fattori();
   esiti.push(rigaControllo(lista, 'Dispositivi registrati', verificati.length >= 2 ? 'ok' : 'warn',
@@ -369,7 +542,18 @@ async function annullaNuovoFattore() {
 
 // ───────────────────────── uscita ─────────────────────────
 
-async function esci(scope = 'local', motivo = '') {
+async function esci(scope = 'local', motivo = '', chiesto = false) {
+  // sul telefono chiave «Esci» lo toglie dalle chiavi: chiedo conferma
+  if (chiesto && chiave.modoChiave) {
+    // eslint-disable-next-line no-alert
+    if (!window.confirm('Uscendo, questo telefono smette di essere la chiave per i PC. Per riattivarlo serviranno di nuovo password e codice. Continuare?')) return;
+    try {
+      const mia = await chiave.sessioneQuestoDispositivo();
+      const elenco = await chiave.elencoChiavi();
+      const d = elenco.find((x) => x.session_id === mia && !x.revocato);
+      if (d) await chiave.revocaChiave(d.id);
+    } catch (_) { /* si esce comunque */ }
+  }
   if (stato.registrazione) await auth.annullaRegistrazione(stato.registrazione.factorId);
   stato.registrazione = null;
   stato.provaRls = null;
@@ -402,19 +586,30 @@ function collega() {
     e.target.value = soloCifre(e.target.value);
     if (e.target.value.length === 6) $('formMfa').requestSubmit();
   });
-  $('btnEsci').addEventListener('click', () => esci('local'));
+  $('btnEsci').addEventListener('click', () => esci('local', '', true));
   $('btnResta').addEventListener('click', () => inattivita.prolunga());
   $('btnAggiungiFattore').addEventListener('click', () => apriNuovoFattore(true));
   $('btnAvviaFattore').addEventListener('click', avviaNuovoFattore);
   $('btnAnnullaFattore').addEventListener('click', annullaNuovoFattore);
+  $('btnAltriMetodi').addEventListener('click', () => mostraPannelloLogin('password'));
+  $('btnTornaQr').addEventListener('click', () => mostraPannelloLogin('qr'));
+  $('btnRegistraChiave').addEventListener('click', suRegistraChiave);
+  $('btnApprova').addEventListener('click', () => suDecisione(true));
+  $('lnkHubApprova').addEventListener('click', (e) => {
+    e.preventDefault();
+    stato.approva = null;
+    history.replaceState(null, '', `${location.pathname}#/progress`);
+    instrada();
+  });
+  $('btnRifiuta').addEventListener('click', () => suDecisione(false));
   $('inNomeFattore').addEventListener('keydown', (e) => { if (e.key === 'Enter') avviaNuovoFattore(); });
   document.addEventListener('click', (e) => {
     const a = e.target.closest('[data-azione]');
     if (!a) return;
-    if (a.dataset.azione === 'annulla-login' || a.dataset.azione === 'esci-locale') esci('local');
+    if (a.dataset.azione === 'annulla-login' || a.dataset.azione === 'esci-locale') esci('local', '', a.dataset.azione === 'esci-locale');
     if (a.dataset.azione === 'esci-ovunque') {
       // eslint-disable-next-line no-alert
-      if (window.confirm('Chiudere tutte le sessioni aperte, su ogni dispositivo?')) esci('global');
+      if (window.confirm('Chiudere tutte le sessioni aperte, su ogni dispositivo? Anche il telefono chiave andrà registrato di nuovo.')) esci('global', '', true);
     }
   });
   window.addEventListener('hashchange', suRotta);
@@ -426,6 +621,7 @@ function collega() {
       if (evento === 'SIGNED_OUT' && stato.dentro) {
         inattivita.azzera();
         sessionStorage.clear();
+        try { localStorage.removeItem('mrinsight-auth'); localStorage.removeItem('mrinsight.chiave'); } catch (_) { /* niente */ }
         vaiAlLogin('Sessione terminata.');
       }
     });

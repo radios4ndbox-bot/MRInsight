@@ -1,6 +1,6 @@
 // Accesso: password + TOTP (Supabase MFA), con livelli di garanzia aal1/aal2.
 
-import { sb } from './sb.js';
+import { sb, STORAGE_KEY, FLAG_CHIAVE } from './sb.js';
 
 export async function sessioneCorrente() {
   const { data, error } = await sb.auth.getSession();
@@ -84,6 +84,7 @@ export async function esci(scope = 'local') {
   } finally {
     // qualunque cosa succeda in rete, nel browser non resta nulla
     sessionStorage.clear();
+    try { localStorage.removeItem(STORAGE_KEY); localStorage.removeItem(FLAG_CHIAVE); } catch (_) { /* niente */ }
   }
 }
 

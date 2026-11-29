@@ -1,16 +1,24 @@
 // Client Supabase unico per tutta l'app.
-// Sessione in sessionStorage: sparisce chiudendo la scheda (PC di reparto condivisi).
+// PC: sessione in sessionStorage, sparisce chiudendo la scheda (PC di reparto condivisi).
+// Telefono registrato come chiave: sessione in localStorage, resta collegato per approvare i QR.
 
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './config.js';
 
 export const configurato = Boolean(SUPABASE_URL && SUPABASE_PUBLISHABLE_KEY);
 
 export const STORAGE_KEY = 'mrinsight-auth';
+export const FLAG_CHIAVE = 'mrinsight.chiave';
+
+/** true se questo browser è il telefono registrato come chiave. */
+export const modoChiave = (() => { try { return localStorage.getItem(FLAG_CHIAVE) === '1'; } catch (_) { return false; } })();
+
+/** Indirizzo di un'Edge Function del progetto. */
+export const urlFunzione = (nome) => `${SUPABASE_URL}/functions/v1/${nome}`;
 
 export const sb = configurato
   ? window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
     auth: {
-      storage: window.sessionStorage,
+      storage: modoChiave ? window.localStorage : window.sessionStorage,
       storageKey: STORAGE_KEY,
       persistSession: true,
       autoRefreshToken: true,

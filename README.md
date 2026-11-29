@@ -20,6 +20,7 @@ assets/models/corpo.bin    modello 3D del corpo (BodyParts3D, CC BY 4.0)
 vendor/                    supabase-js in copia locale (nessun CDN)
 tools/                     script di sviluppo (non pubblicati nel sito)
 supabase/migrations/       migrazioni SQL da eseguire nel SQL Editor
+supabase/functions/        Edge Function «accesso-qr» (accesso con QR)
 .github/workflows/         keep-alive del progetto (piano Free)
 ```
 
@@ -31,7 +32,7 @@ supabase/migrations/       migrazioni SQL da eseguire nel SQL Editor
 4. ✅ Appunti di ogni esame: pagine e sottopagine con editor a blocchi (testo, titoli, elenchi, checklist, pitfall, nota, tabella); immagini in arrivo
 5. MRI reports: pre-referti per esame e area valutata, con collegamenti ⓘ agli appunti
 6. Backup: esportazione completa, immagini comprese
-7. Passkey o app personale con QR
+7. ✅ Accesso con QR approvato dal telefono (TOTP solo per emergenza)
 
 ## Creare il progetto Supabase
 
@@ -59,6 +60,32 @@ In **SQL Editor → New query** incolla `supabase/migrations/0002_zone_esami.sql
 
 Incolla `supabase/migrations/0003_pagine_appunti.sql` nel SQL Editor e premi **Run**. Aggiunge le sottopagine e una regola che impedisce di agganciare una pagina a un esame o a una pagina altrui. La cronologia salva una versione al massimo ogni 10 minuti (le ultime 50 per pagina).
 
+### Fase 7: accesso con QR dal telefono
+
+**1. Database.** Nel SQL Editor incolla `supabase/migrations/0004_accesso_qr.sql` e premi **Run**.
+
+**2. Edge Function.** In Supabase apri **Edge Functions → Deploy a new function → Via Editor**:
+- nome: `accesso-qr` (esattamente così);
+- cancella il codice di esempio, incolla tutto `supabase/functions/accesso-qr/index.ts` e premi **Deploy function**.
+
+La funzione usa la chiave secret che Supabase le fornisce da solo come variabile d'ambiente: non va copiata da nessuna parte. Se il PC mostra un errore 401 «Invalid JWT», nelle impostazioni della funzione disattiva la verifica JWT (la funzione controlla da sé chi la chiama).
+
+**3. Registra il telefono come chiave** (una volta sola):
+1. sul telefono apri il sito **nel browser che si apre quando inquadri un QR** (Safari su iPhone, di solito Chrome su Android);
+2. accedi con email, password e codice dell'app authenticator;
+3. **Sicurezza → Telefono come chiave → Registra questo dispositivo come chiave**.
+
+Da quel momento il telefono resta collegato. Proteggilo con il blocco schermo: è la tua chiave.
+
+**4. Accesso dal PC.** Apri il sito: compare un QR con un codice di 2 cifre. Inquadralo con la fotocamera del telefono, controlla che il codice coincida e premi **Approva**. Il PC entra da solo.
+
+Come funziona:
+- il QR contiene solo l'identificativo della richiesta; il segreto per ritirare la sessione resta nel PC che l'ha creata;
+- l'Edge Function verifica che chi approva sia un telefono registrato e non revocato, poi crea per il PC una sessione nuova e la registra in `sessioni_approvate`;
+- l'accesso di un PC vale al massimo 12 ore, oltre al logout per inattività e alla chiusura della scheda;
+- in **Sicurezza** vedi i PC collegati (con «Chiudi») e le chiavi (con «Revoca»); una chiave revocata non approva più e non legge più i dati;
+- email, password e TOTP restano come metodo di emergenza («Altri metodi») e servono per registrare un nuovo telefono.
+
 ### Come funziona la protezione
 
 - Ogni tabella ha due policy:
@@ -66,8 +93,8 @@ Incolla `supabase/migrations/0003_pagine_appunti.sql` nel SQL Editor e premi **R
   - una **restrittiva**: solo con `aal2`, cioè password più TOTP verificato.
 - Con la sola password il database non restituisce né accetta nulla.
 - Lo stesso vale per il bucket privato `media`: i file sono in `<user_id>/…`.
-- Il controllo `aal2` è in un'unica funzione, `private.is_strong_auth()`. In futuro accetterà anche passkey o l'app con QR senza dover riscrivere le policy.
-- Il ruolo `anon` non ha accesso a nessuna tabella. L'unica funzione pubblica è `ping()`, che restituisce solo l'ora.
+- Il controllo è in un'unica funzione, `private.is_strong_auth()`: accetta le sessioni aal2 (password + TOTP, se non appartengono a una chiave revocata) e quelle dei PC approvati dal telefono, non scadute.
+- Il ruolo `anon` non ha accesso a nessuna tabella. Dal browser senza login si possono chiamare solo `ping()`, che restituisce l'ora, e l'Edge Function `accesso-qr` per creare una richiesta di accesso (massimo 30 al minuto).
 - Supabase non permette di registrare un nuovo fattore con la sola password se ne esiste già uno verificato.
 
 ### Recupero dell'accesso
@@ -93,5 +120,6 @@ L'indirizzo sarà `https://radios4ndbox-bot.github.io/MRInsight/`, e la diagnost
 ## Licenze
 
 `vendor/supabase-js-*.umd.js` è distribuito con licenza MIT (vedi `vendor/supabase-js.LICENSE`).
+`vendor/qrcode-generator-1.4.4.js` (Kazuhiko Arase) è distribuito con licenza MIT (vedi `vendor/qrcode-generator.LICENSE`).
 Il modello 3D `assets/models/corpo.bin` è ricavato da BodyParts3D, © The Database Center for Life Science, licenza CC BY 4.0 (dettagli in `assets/models/ATTRIBUTION.md`).
 Il logo StructuRad appartiene all'autore.

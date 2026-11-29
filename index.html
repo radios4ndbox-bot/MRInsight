@@ -62,14 +62,51 @@
       <h1 class="auth-titolo"><b>MRInsight</b></h1>
       <p class="auth-sub auth-firma">by StructuRad</p>
       <div class="avviso" id="msgLogin" hidden></div>
-      <label class="field"><span class="lab">Email</span>
-        <input type="email" id="inEmail" autocomplete="username" required spellcheck="false"></label>
-      <label class="field"><span class="lab">Password</span>
-        <input type="password" id="inPassword" autocomplete="current-password" required></label>
-      <button class="btn-primary btn-largo" type="submit" id="btnAccedi">Accedi</button>
-      <p class="hint auth-nota">Sessione non salvata: chiudendo la scheda esci. Logout automatico dopo 1 ora di inattività.
-        Su un PC condiviso non far memorizzare la password al browser.</p>
+
+      <div class="accesso-qr" id="pannelloQr">
+        <div class="qr-box" id="qrBox"><img id="qrImmagine" alt="QR per accedere con il telefono" hidden><span class="qr-attesa" id="qrAttesa">Preparazione…</span></div>
+        <div class="qr-codice">codice <b id="qrCodice">··</b></div>
+        <p class="qr-testo">Inquadra il QR con la fotocamera del <b>telefono registrato come chiave</b> e premi «Approva». Controlla che il codice sia lo stesso.</p>
+        <p class="qr-stato" id="qrStato" role="status"></p>
+        <button class="btn" type="button" id="btnNuovoQr" hidden>Genera un nuovo QR</button>
+        <button class="btn-link" type="button" id="btnAltriMetodi">Altri metodi: email, password e codice</button>
+      </div>
+
+      <div id="pannelloPassword" hidden>
+        <div class="fields-colonna">
+          <label class="field"><span class="lab">Email</span>
+            <input type="email" id="inEmail" autocomplete="username" required spellcheck="false"></label>
+          <label class="field"><span class="lab">Password</span>
+            <input type="password" id="inPassword" autocomplete="current-password" required></label>
+          <button class="btn-primary btn-largo" type="submit" id="btnAccedi">Accedi</button>
+        </div>
+        <p class="hint auth-nota">Metodo di emergenza e per registrare un nuovo telefono: dopo la password serve il codice dell'app authenticator.</p>
+        <button class="btn-link" type="button" id="btnTornaQr">Torna all'accesso con QR</button>
+      </div>
+
+      <p class="hint auth-nota">Sessione non salvata: chiudendo la scheda esci. Logout automatico dopo 1 ora di inattività.</p>
     </form>
+  </section>
+
+  <!-- ════ telefono: approvazione dell'accesso di un PC ════ -->
+  <section class="vista vista-centro" data-vista="approva" hidden>
+    <div class="auth-card pop-section">
+      <div class="auth-icona">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4" width="13" height="10" rx="1.5"/><path d="M6 18h6M9 14v4"/><rect x="16" y="9" width="5.5" height="11" rx="1.2"/></svg>
+      </div>
+      <h1 class="auth-titolo">Accesso a un PC</h1>
+      <p class="auth-sub" id="subApprova">Controlla che il codice sia lo stesso mostrato sul PC.</p>
+      <div class="avviso" id="msgApprova" hidden></div>
+      <div id="dettagliApprova" hidden>
+        <div class="codice-grande" id="codiceApprova">··</div>
+        <p class="hint auth-nota" id="infoApprova"></p>
+        <div class="fields-colonna">
+          <button class="btn-primary btn-largo" type="button" id="btnApprova">Approva</button>
+          <button class="btn btn-largo" type="button" id="btnRifiuta">Rifiuta</button>
+        </div>
+      </div>
+      <a class="btn-link" href="#/progress" id="lnkHubApprova">Vai all'hub</a>
+    </div>
   </section>
 
   <!-- ════ verifica TOTP ════ -->
@@ -203,7 +240,7 @@
     <header class="page-head pop-section">
       <div class="kicker">Area privata</div>
       <h1>Sicurezza</h1>
-      <p class="lead">Fattori di accesso e sessioni. Tieni sempre almeno due dispositivi registrati.</p>
+      <p class="lead">Telefono come chiave, PC collegati, codici di emergenza e sessioni.</p>
     </header>
 
     <section class="card pop-section">
@@ -212,7 +249,34 @@
     </section>
 
     <section class="card pop-section">
-      <div class="card-head"><span class="card-num">01</span><h2 class="card-title">App authenticator</h2><span class="spacer"></span><span class="badge" id="badgeFattori">—</span></div>
+      <div class="card-head"><span class="card-num">01</span><h2 class="card-title">Telefono come chiave</h2><span class="spacer"></span><span class="badge" id="badgeChiavi">—</span></div>
+      <div class="card-body">
+        <p class="hint senza-margine">Il telefono registrato resta collegato e approva l'accesso dei PC inquadrando il QR. Registralo dal browser che si apre quando inquadri un QR con la fotocamera (Safari su iPhone, di solito Chrome su Android).</p>
+        <ul class="fattori spaziato" id="listaChiavi"></ul>
+        <div class="avviso" id="msgChiavi" hidden></div>
+        <div id="registraChiave" hidden>
+          <div class="fields">
+            <label class="field"><span class="lab">Nome di questo dispositivo</span>
+              <input type="text" id="inNomeChiave" maxlength="60" placeholder="Telefono"></label>
+          </div>
+          <div class="action-row">
+            <button class="btn-primary" type="button" id="btnRegistraChiave">Registra questo dispositivo come chiave</button>
+          </div>
+        </div>
+        <p class="hint" id="notaChiave" hidden></p>
+      </div>
+    </section>
+
+    <section class="card pop-section">
+      <div class="card-head"><span class="card-num">02</span><h2 class="card-title">PC collegati con il QR</h2><span class="spacer"></span><span class="badge" id="badgePc">—</span></div>
+      <div class="card-body">
+        <p class="hint senza-margine">Ogni accesso approvato dal telefono vale al massimo 12 ore. «Chiudi» toglie subito l'accesso ai dati a quel PC.</p>
+        <ul class="fattori spaziato" id="listaPc"></ul>
+      </div>
+    </section>
+
+    <section class="card pop-section">
+      <div class="card-head"><span class="card-num">03</span><h2 class="card-title">App authenticator (emergenza)</h2><span class="spacer"></span><span class="badge" id="badgeFattori">—</span></div>
       <div class="card-body">
         <ul class="fattori" id="listaFattori"></ul>
         <div class="avviso" id="msgFattori" hidden></div>
@@ -236,7 +300,7 @@
     </section>
 
     <section class="card pop-section">
-      <div class="card-head"><span class="card-num">02</span><h2 class="card-title">Sessioni</h2></div>
+      <div class="card-head"><span class="card-num">04</span><h2 class="card-title">Sessioni</h2></div>
       <div class="card-body">
         <p class="hint senza-margine">«Esci» chiude questa sessione. «Esci da tutti i dispositivi» revoca anche le sessioni rimaste aperte altrove, per esempio su un PC di reparto dove hai dimenticato di uscire.</p>
         <div class="action-row">
@@ -247,10 +311,11 @@
     </section>
 
     <section class="card pop-section">
-      <div class="card-head"><span class="card-num">03</span><h2 class="card-title">Se perdi il telefono</h2></div>
+      <div class="card-head"><span class="card-num">05</span><h2 class="card-title">Se perdi il telefono</h2></div>
       <div class="card-body testo">
         <ol>
-          <li>Accedi con l'<b>altro dispositivo</b> registrato e rimuovi da qui quello perso.</li>
+          <li>Da un PC usa <b>«Altri metodi»</b>: email, password e codice dell'app authenticator. Poi in «Telefono come chiave» premi <b>Revoca</b> sul telefono perso e registra quello nuovo.</li>
+          <li>Se hai perso anche l'app authenticator, accedi con l'<b>altro dispositivo</b> TOTP registrato e rimuovi da qui quello perso.</li>
           <li>Se non ne hai un altro: entra nella dashboard Supabase con il tuo account (che ha i suoi recovery codes), apri <b>SQL Editor</b> ed esegui
             <code>delete from auth.mfa_factors where user_id = (select id from auth.users where email = 'TUA_EMAIL');</code></li>
           <li>Al login successivo MRInsight ti chiederà di registrare un nuovo fattore.</li>
@@ -295,6 +360,7 @@
 <div class="app-footer">MRInsight · by StructuRad · nessun dato paziente</div>
 
 <script src="vendor/supabase-js-2.119.2.umd.js"></script>
+<script src="vendor/qrcode-generator-1.4.4.js"></script>
 <script type="module" src="assets/js/app.js"></script>
 </body>
 </html>
