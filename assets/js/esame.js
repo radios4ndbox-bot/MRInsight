@@ -247,7 +247,7 @@ function briciole() {
   const box = $('briciole');
   box.replaceChildren();
   const z = zonaDa(st.esame.zona);
-  const pezzi = [[z ? z.nome : 'Zona', `#/progress/${st.esame.zona}`], [st.esame.title, hashPagina(null)]];
+  const pezzi = [[z ? z.nome : 'Zona', `#/progress/${st.esame.zona}/distretto`], [st.esame.title, hashPagina(null)]];
   if (st.pagina) antenati(st.pagina.id).forEach((p) => pezzi.push([p.title, hashPagina(p.id)]));
   pezzi.forEach(([testo, href], i) => {
     if (i) { const s = document.createElement('span'); s.className = 'briciole-sep'; s.textContent = '/'; box.appendChild(s); }
@@ -385,7 +385,7 @@ export async function apriEsame({ examId, pageId, toast }) {
     st.pagine = pagine;
     $('nomeEsame').textContent = e.title;
     const z = zonaDa(e.zona);
-    $('lnkZona').href = `#/progress/${e.zona}`;
+    $('lnkZona').href = `#/progress/${e.zona}/distretto`;
     $('lnkZonaNome').textContent = z ? z.nome : 'Zona';
     disegnaAlbero();
   }

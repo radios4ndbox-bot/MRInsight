@@ -267,3 +267,20 @@ input.codice.errore{animation:scuoti .4s ease; border-color:var(--fail);}
 .import-riepilogo{margin:10px 0 0; padding-left:1.1rem; font-size:12.5px; color:var(--text);}
 .import-riepilogo:empty{display:none;}
 .import-riepilogo li + li{margin-top:3px;}
+
+/* ── sezione del distretto ── */
+.apri-distretto{display:inline-flex; align-items:center; justify-content:center; gap:8px; margin-bottom:12px;}
+.apri-distretto svg{width:15px; height:15px;}
+.zona-chip{position:relative;}
+.zona-freccia{width:13px; height:13px; margin-left:auto; color:var(--faint); transition:transform .25s var(--molla), color .15s ease;}
+.zona-chip:hover .zona-freccia{transform:translateX(3px); color:var(--accent);}
+.distretto-testa .esame-indietro{margin-bottom:6px;}
+.distretto-colonna{display:flex; flex-direction:column; gap:18px; min-width:0;}
+.legenda{display:flex; flex-direction:column; gap:12px; max-height:46vh; overflow:auto; padding-right:4px;}
+.legenda-titolo{margin:0 0 4px 2px; font-family:var(--mono); font-size:10.5px; letter-spacing:.14em; text-transform:uppercase; color:var(--faint);}
+.legenda-gruppo{display:flex; flex-direction:column; gap:2px;}
+.legenda-voce{display:flex; align-items:center; gap:9px; width:100%; padding:5px 8px; border:1px solid transparent; border-radius:8px;
+  background:none; cursor:pointer; text-align:left; font-size:12.5px; color:var(--text); transition:background-color .12s ease, border-color .12s ease;}
+.legenda-voce:hover, .legenda-voce.evidenziata{background:var(--surface2);}
+.legenda-voce.attiva{background:var(--accent-bg); border-color:var(--accent-line); color:var(--accent); font-weight:500;}
+.legenda-colore{flex:none; width:11px; height:11px; border-radius:50%; box-shadow:inset 0 0 0 1px rgba(0,0,0,.12);}

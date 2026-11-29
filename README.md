@@ -17,6 +17,7 @@ assets/js/config.js        URL progetto + chiave PUBLISHABLE (pubblici)
 assets/js/                 moduli ES
 assets/img/                logo StructuRad
 assets/models/corpo.bin    modello 3D del corpo (BodyParts3D, CC BY 4.0)
+assets/models/distretti/   modelli 3D dei 12 distretti (BodyParts3D, CC BY 4.0)
 vendor/                    supabase-js in copia locale (nessun CDN)
 tools/                     script di sviluppo (non pubblicati nel sito)
 supabase/migrations/       migrazioni SQL da eseguire nel SQL Editor
@@ -28,7 +29,7 @@ supabase/functions/        Edge Function «accesso-qr» (accesso con QR)
 
 1. ✅ Pagina di test: sito e Supabase raggiungibili dal PC di reparto
 2. ✅ Login con email, password e TOTP; RLS su tutte le tabelle e sullo storage
-3. ✅ MRI progress: mappa 3D del corpo a zone, esami per zona
+3. ✅ MRI progress: mappa 3D del corpo (fissa, zoom scenico sulla zona), sezione di ogni distretto con il suo modello 3D, esami per zona
 4. ✅ Appunti di ogni esame: pagine e sottopagine con editor a blocchi (testo, titoli, elenchi, checklist, pitfall, nota, tabella); immagini in arrivo
 5. MRI reports: pre-referti per esame e area valutata, con collegamenti ⓘ agli appunti
 6. Backup: esportazione completa, immagini comprese

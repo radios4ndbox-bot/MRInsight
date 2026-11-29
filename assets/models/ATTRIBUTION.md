@@ -1,6 +1,6 @@
-# Modello anatomico
+# Modelli anatomici
 
-`corpo.bin` è ricavato da **BodyParts3D**, © The Database Center for Life Science, distribuito con licenza
+`corpo.bin` e i modelli in `distretti/` sono ricavati da **BodyParts3D**, © The Database Center for Life Science, distribuito con licenza
 [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/).
 
 - Fonte: https://dbarchive.biosciencedbc.jp/en/bodyparts3d/ (versione 4.0, albero part-of, OBJ 99%).
@@ -13,4 +13,6 @@
 - le mesh sono state semplificate con meshoptimizer, da circa 1,7 milioni a circa 100.000 triangoli;
 - le coordinate sono state quantizzate a 16 bit in un formato binario proprio.
 
-Lo script è in `tools/build-corpo.mjs`.
+Per i distretti sono state usate anche le strutture dell'albero IS-A (muscoli, tendini, nuclei encefalici), ritagliate attorno al distretto.
+
+Gli script sono in `tools/build-corpo.mjs` e `tools/build-distretti.mjs`.

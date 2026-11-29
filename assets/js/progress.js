@@ -1,4 +1,10 @@
-// MRInsight — area MRI progress: mappa del corpo, zone ed esami di ogni zona.
+// MRInsight — area MRI progress: mappa del corpo, sezione del distretto, esami e appunti.
+//
+// Percorsi:
+//   #/progress                        mappa del corpo
+//   #/progress/<zona>                 mappa con zoom sulla zona e pannello esami
+//   #/progress/<zona>/distretto       sezione dedicata al distretto (modello 3D, esami, strutture)
+//   #/progress/<zona>/<esame>[/<pag>] appunti di un esame
 
 import { sb, messaggioErrore } from './sb.js';
 import { ZONE, zonaDa } from './zone.js';
@@ -9,32 +15,31 @@ export { salvaInSospeso };
 const $ = (id) => document.getElementById(id);
 const ICONA_CESTINO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16"/><path d="M10 11v6M14 11v6"/><path d="M6 7l1 13h10l1-13"/><path d="M9 7V4h6v3"/></svg>';
 
-let corpo = null;          // istanza della mappa 3D (null se non disponibile)
+let corpo = null;          // mappa 3D del corpo (null se non disponibile)
 let preparato = false;
 let zonaAttiva = null;
 let avvisa = () => {};
-let caricamento = 0;       // evita che risposte vecchie sovrascrivano quelle nuove
+const distretto = { zona: null, scena: null, caricamento: null, selezione: null };
 
-const vai = (id) => {
-  const h = id ? `#/progress/${id}` : '#/progress';
-  if (location.hash !== h) location.hash = h;
-};
-/** #/progress/<zona>/<esame>/<pagina> */
+const vaiA = (h) => { if (location.hash !== h) location.hash = h; };
+const vai = (id) => vaiA(id ? `#/progress/${id}` : '#/progress');
+const vaiDistretto = (id) => vaiA(`#/progress/${id}/distretto`);
+
 function leggiHash() {
-  const [, , zona, esame, pagina] = location.hash.split('/');
+  const [, , zona, terzo, pagina] = location.hash.split('/');
   const uuid = /^[0-9a-f-]{36}$/;
   return {
     zona: zonaDa(zona) ? zona : null,
-    esame: uuid.test(esame || '') ? esame : null,
+    distretto: terzo === 'distretto',
+    esame: uuid.test(terzo || '') ? terzo : null,
     pagina: uuid.test(pagina || '') ? pagina : null,
   };
 }
 
-function messaggio(testo, tipo = '') {
-  const el = $('msgEsami');
-  el.className = `avviso ${tipo}`.trim();
-  el.textContent = testo;
-  el.hidden = !testo;
+function mostraSottovista(quale) {
+  $('progressMappa').hidden = quale !== 'mappa';
+  $('progressDistretto').hidden = quale !== 'distretto';
+  $('progressEsame').hidden = quale !== 'esame';
 }
 
 function slug(titolo) {
@@ -43,7 +48,99 @@ function slug(titolo) {
   return s || 'esame';
 }
 
-// ───────────────────────── mappa ─────────────────────────
+// ───────────────────────── elenco degli esami (riusato da mappa e distretto) ─────────────────────────
+
+function creaElencoEsami(ids) {
+  const el = Object.fromEntries(Object.entries(ids).map(([k, id]) => [k, $(id)]));
+  let zona = null;
+  let turno = 0;
+
+  const messaggio = (testo, tipo = '') => {
+    el.msg.className = `avviso ${tipo}`.trim();
+    el.msg.textContent = testo;
+    el.msg.hidden = !testo;
+  };
+
+  function riga(esame, i) {
+    const li = document.createElement('li');
+    li.className = 'esame';
+    li.style.animationDelay = `${i * 40}ms`;
+    li.innerHTML = '<button type="button" class="esame-apri"><span class="esame-titolo"></span><span class="esame-info">apri gli appunti</span></button><button type="button" class="esame-elimina" title="Elimina esame"></button>';
+    li.querySelector('.esame-titolo').textContent = esame.title;
+    li.querySelector('.esame-elimina').innerHTML = ICONA_CESTINO;
+    li.querySelector('.esame-elimina').setAttribute('aria-label', `Elimina ${esame.title}`);
+    li.querySelector('.esame-apri').addEventListener('click', () => vaiA(`#/progress/${zona}/${esame.id}`));
+    li.querySelector('.esame-elimina').addEventListener('click', () => elimina(esame));
+    return li;
+  }
+
+  async function carica(id) {
+    zona = id;
+    const mio = ++turno;
+    el.lista.classList.add('in-caricamento');
+    messaggio('');
+    const z = zonaDa(id);
+    if (z) el.input.placeholder = z.esempio;
+    const { data, error } = await sb.from('exams')
+      .select('id, title, sort')
+      .eq('zona', id)
+      .order('sort', { ascending: true })
+      .order('title', { ascending: true });
+    if (mio !== turno) return;
+    el.lista.classList.remove('in-caricamento');
+    el.lista.replaceChildren();
+    if (error) {
+      const manca = error.code === '42703' || /zona/.test(error.message || '');
+      messaggio(manca ? 'Database da aggiornare: esegui supabase/migrations/0002_zone_esami.sql nel SQL Editor di Supabase, poi ricarica.' : messaggioErrore(error), 'fail');
+      el.vuoti.hidden = true;
+      return;
+    }
+    el.vuoti.hidden = data.length > 0;
+    data.forEach((esame, i) => el.lista.appendChild(riga(esame, i)));
+  }
+
+  async function crea(ev) {
+    ev.preventDefault();
+    const titolo = el.input.value.trim().replace(/\s+/g, ' ');
+    if (!titolo) { messaggio('Scrivi il nome dell\'esame.', 'warn'); el.input.focus(); return; }
+    if (!zona) return;
+    el.btn.disabled = true;
+    messaggio('');
+    try {
+      let r = { title: titolo, slug: slug(titolo), zona, sort: el.lista.children.length };
+      let { error } = await sb.from('exams').insert(r);
+      if (error && error.code === '23505') {
+        r = { ...r, slug: `${r.slug.slice(0, 54)}-${crypto.randomUUID().slice(0, 5)}` };
+        ({ error } = await sb.from('exams').insert(r));
+      }
+      if (error) throw error;
+      el.input.value = '';
+      avvisa(`«${titolo}» aggiunto`);
+      await carica(zona);
+    } catch (e) {
+      messaggio(e.code === '42703' ? 'Database da aggiornare: esegui supabase/migrations/0002_zone_esami.sql nel SQL Editor.' : messaggioErrore(e), 'fail');
+    } finally {
+      el.btn.disabled = false;
+    }
+  }
+
+  async function elimina(esame) {
+    // eslint-disable-next-line no-alert
+    if (!window.confirm(`Eliminare «${esame.title}»? Verranno cancellate anche le sue pagine di appunti.`)) return;
+    const { error } = await sb.from('exams').delete().eq('id', esame.id);
+    if (error) { messaggio(messaggioErrore(error), 'fail'); return; }
+    avvisa(`«${esame.title}» eliminato`);
+    await carica(zona);
+  }
+
+  el.form.addEventListener('submit', crea);
+  return { carica };
+}
+
+let elencoMappa = null;
+let elencoDistretto = null;
+
+// ───────────────────────── mappa del corpo ─────────────────────────
 
 async function montaMappa() {
   const stato = $('statoMappa');
@@ -69,10 +166,11 @@ function disegnaChips() {
     b.type = 'button';
     b.className = 'zona-chip';
     b.dataset.zona = z.id;
-    b.innerHTML = '<span class="zona-num"></span><span class="zona-nome"></span>';
+    b.innerHTML = '<span class="zona-num"></span><span class="zona-nome"></span><svg class="zona-freccia" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>';
     b.querySelector('.zona-num').textContent = String(i + 1).padStart(2, '0');
     b.querySelector('.zona-nome').textContent = z.nome;
-    b.addEventListener('click', () => vai(z.id));
+    b.title = `Apri la sezione ${z.nome}`;
+    b.addEventListener('click', () => vaiDistretto(z.id));
     b.addEventListener('pointerenter', () => corpo && corpo.evidenzia(z.id));
     b.addEventListener('pointerleave', () => corpo && corpo.evidenzia(null));
     return b;
@@ -83,8 +181,6 @@ function evidenziaChip(id) {
   document.querySelectorAll('.zona-chip').forEach((b) => b.classList.toggle('evidenziata', b.dataset.zona === id));
 }
 
-// ───────────────────────── zona ed esami ─────────────────────────
-
 async function mostraZona(id) {
   zonaAttiva = id;
   if (corpo) corpo.seleziona(id);
@@ -94,83 +190,94 @@ async function mostraZona(id) {
   $('elencoZone').hidden = !!z;
   $('dettaglioZona').hidden = !z;
   $('btnTutteZone').hidden = !z;
-  messaggio('');
-  if (!z) return;
-  $('inTitoloEsame').placeholder = z.esempio;
-  await caricaEsami(id);
+  if (z) await elencoMappa.carica(id);
 }
 
-async function caricaEsami(id) {
-  const turno = ++caricamento;
-  const lista = $('listaEsami');
-  lista.classList.add('in-caricamento');
-  const { data, error } = await sb.from('exams')
-    .select('id, title, sort')
-    .eq('zona', id)
-    .order('sort', { ascending: true })
-    .order('title', { ascending: true });
-  if (turno !== caricamento) return;
-  lista.classList.remove('in-caricamento');
-  lista.replaceChildren();
-  if (error) {
-    const manca = error.code === '42703' || /zona/.test(error.message || '');
-    messaggio(manca ? 'Database da aggiornare: esegui supabase/migrations/0002_zone_esami.sql nel SQL Editor di Supabase, poi ricarica.' : messaggioErrore(error), 'fail');
-    $('esamiVuoti').hidden = true;
-    return;
+// ───────────────────────── sezione del distretto ─────────────────────────
+
+function disegnaLegenda(scena, CATEGORIE, coloreParte) {
+  const box = $('legendaDistretto');
+  const gruppi = new Map();
+  for (const p of scena.parti) {
+    if (!gruppi.has(p.ruolo)) gruppi.set(p.ruolo, []);
+    gruppi.get(p.ruolo).push(p);
   }
-  $('esamiVuoti').hidden = data.length > 0;
-  data.forEach((esame, i) => lista.appendChild(rigaEsame(esame, i)));
-}
-
-function rigaEsame(esame, i) {
-  const li = document.createElement('li');
-  li.className = 'esame';
-  li.style.animationDelay = `${i * 40}ms`;
-  li.innerHTML = '<button type="button" class="esame-apri"><span class="esame-titolo"></span><span class="esame-info">apri gli appunti</span></button><button type="button" class="esame-elimina" title="Elimina esame"></button>';
-  li.querySelector('.esame-titolo').textContent = esame.title;
-  li.querySelector('.esame-elimina').innerHTML = ICONA_CESTINO;
-  li.querySelector('.esame-elimina').setAttribute('aria-label', `Elimina ${esame.title}`);
-  li.querySelector('.esame-apri').addEventListener('click', () => { location.hash = `#/progress/${zonaAttiva}/${esame.id}`; });
-  li.querySelector('.esame-elimina').addEventListener('click', () => elimina(esame));
-  return li;
-}
-
-async function crea(ev) {
-  ev.preventDefault();
-  const input = $('inTitoloEsame');
-  const titolo = input.value.trim().replace(/\s+/g, ' ');
-  if (!titolo) { messaggio('Scrivi il nome dell\'esame.', 'warn'); input.focus(); return; }
-  if (!zonaAttiva) return;
-  const btn = $('btnCreaEsame');
-  btn.disabled = true;
-  messaggio('');
-  try {
-    const sort = $('listaEsami').children.length;
-    let riga = { title: titolo, slug: slug(titolo), zona: zonaAttiva, sort };
-    let { error } = await sb.from('exams').insert(riga);
-    if (error && error.code === '23505') {
-      // slug già usato da un altro esame: aggiungo un suffisso casuale
-      riga = { ...riga, slug: `${riga.slug.slice(0, 54)}-${crypto.randomUUID().slice(0, 5)}` };
-      ({ error } = await sb.from('exams').insert(riga));
+  const blocchi = [];
+  for (const [ruolo, parti] of gruppi) {
+    const g = document.createElement('div');
+    g.className = 'legenda-gruppo';
+    const t = document.createElement('div');
+    t.className = 'legenda-titolo';
+    t.textContent = (CATEGORIE[ruolo] || { nome: ruolo }).nome;
+    g.appendChild(t);
+    for (const p of parti) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'legenda-voce';
+      b.dataset.id = p.id;
+      const pallino = document.createElement('span');
+      pallino.className = 'legenda-colore';
+      const c = coloreParte(p).map((x) => Math.round(x * 255));
+      pallino.style.background = `rgb(${c.join(',')})`;
+      const n = document.createElement('span');
+      n.textContent = p.nome;
+      b.append(pallino, n);
+      b.addEventListener('pointerenter', () => scena.evidenzia(p.id));
+      b.addEventListener('pointerleave', () => scena.evidenzia(null));
+      b.addEventListener('click', () => scegliStruttura(p.id));
+      g.appendChild(b);
     }
-    if (error) throw error;
-    input.value = '';
-    avvisa(`«${titolo}» aggiunto`);
-    await caricaEsami(zonaAttiva);
-  } catch (e) {
-    messaggio(e.code === '42703' ? 'Database da aggiornare: esegui supabase/migrations/0002_zone_esami.sql nel SQL Editor.' : messaggioErrore(e), 'fail');
-  } finally {
-    btn.disabled = false;
+    blocchi.push(g);
   }
+  box.replaceChildren(...blocchi);
+  $('badgeStrutture').textContent = `${scena.parti.length}`;
 }
 
-async function elimina(esame) {
-  // eslint-disable-next-line no-alert
-  if (!window.confirm(`Eliminare «${esame.title}»? Verranno cancellate anche le sue pagine di appunti.`)) return;
-  const { error } = await sb.from('exams').delete().eq('id', esame.id);
-  if (error) { messaggio(messaggioErrore(error), 'fail'); return; }
-  avvisa(`«${esame.title}» eliminato`);
-  await caricaEsami(zonaAttiva);
+function scegliStruttura(id) {
+  const s = distretto.scena;
+  if (!s) return;
+  const nuova = distretto.selezione === id ? null : id;
+  distretto.selezione = nuova;
+  s.seleziona(nuova);
+  if (nuova) s.inquadra(nuova, { giro: 0.25, inclinazione: 0.05, margine: 2.6, distanzaMinima: 0.25, durata: 1100 });
+  else s.inquadra(null, { durata: 1000 });
+  document.querySelectorAll('.legenda-voce').forEach((b) => b.classList.toggle('attiva', b.dataset.id === nuova));
+}
+
+function evidenziaVoce(id) {
+  document.querySelectorAll('.legenda-voce').forEach((b) => b.classList.toggle('evidenziata', b.dataset.id === id));
+}
+
+async function mostraDistretto(id) {
+  const z = zonaDa(id);
+  $('titoloDistretto').textContent = z.nome;
+  elencoDistretto.carica(id);
+  if (distretto.zona === id) return;
+  distretto.zona = id;
+  distretto.selezione = null;
+  if (distretto.scena) { distretto.scena.distruggi(); distretto.scena = null; }
+  $('legendaDistretto').replaceChildren();
+  $('badgeStrutture').textContent = '—';
+  const stato = $('statoDistretto');
+  stato.hidden = false;
+  stato.textContent = 'Caricamento del modello…';
+  $('modelloDistretto').classList.remove('senza-3d');
+  $('modelloDistretto').querySelectorAll('.corpo3d-canvas, .corpo3d-etichetta').forEach((x) => x.remove());
+  try {
+    const mod = await import('./distretto3d.js');
+    const scena = await mod.montaDistretto3D($('modelloDistretto'), id, {
+      onPassaggio: (p) => evidenziaVoce(p),
+      onClic: (p) => scegliStruttura(p),
+    });
+    if (distretto.zona !== id) { scena.distruggi(); return; } // nel frattempo si è cambiato distretto
+    distretto.scena = scena;
+    stato.hidden = true;
+    disegnaLegenda(scena, mod.CATEGORIE, mod.coloreParte);
+  } catch (e) {
+    distretto.zona = null; // al prossimo ingresso si riprova
+    $('modelloDistretto').classList.add('senza-3d');
+    stato.textContent = `Modello 3D non disponibile su questo PC (${e && e.message ? e.message : e}).`;
+  }
 }
 
 // ───────────────────────── ingresso ─────────────────────────
@@ -179,16 +286,18 @@ export async function apriProgress({ toast }) {
   avvisa = toast;
   if (!preparato) {
     preparato = true;
+    elencoMappa = creaElencoEsami({ lista: 'listaEsami', vuoti: 'esamiVuoti', msg: 'msgEsami', form: 'formEsame', input: 'inTitoloEsame', btn: 'btnCreaEsame' });
+    elencoDistretto = creaElencoEsami({ lista: 'listaEsamiD', vuoti: 'esamiVuotiD', msg: 'msgEsamiD', form: 'formEsameD', input: 'inTitoloEsameD', btn: 'btnCreaEsameD' });
     disegnaChips();
-    $('formEsame').addEventListener('submit', crea);
     $('btnTutteZone').addEventListener('click', () => vai(null));
     $('btnVistaIniziale').addEventListener('click', () => vai(null));
+    $('btnApriDistretto').addEventListener('click', () => zonaAttiva && vaiDistretto(zonaAttiva));
+    $('btnVistaDistretto').addEventListener('click', () => { distretto.selezione = 'x'; scegliStruttura('x'); });
     montaMappa();
   }
   const h = leggiHash();
   if (h.esame) {
-    $('progressMappa').hidden = true;
-    $('progressEsame').hidden = false;
+    mostraSottovista('esame');
     try {
       await apriEsame({ examId: h.esame, pageId: h.pagina, toast });
     } catch (e) {
@@ -198,7 +307,11 @@ export async function apriProgress({ toast }) {
     return;
   }
   await salvaInSospeso();
-  $('progressEsame').hidden = true;
-  $('progressMappa').hidden = false;
+  if (h.distretto && h.zona) {
+    mostraSottovista('distretto');
+    await mostraDistretto(h.zona);
+    return;
+  }
+  mostraSottovista('mappa');
   await mostraZona(h.zona);
 }

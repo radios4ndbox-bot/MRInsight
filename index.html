@@ -155,10 +155,10 @@
     <div class="progress-griglia">
       <div class="corpo3d pop-section" id="mappaCorpo">
         <div class="corpo3d-stato" id="statoMappa">Caricamento del modello…</div>
-        <button class="corpo3d-reimposta" id="btnVistaIniziale" type="button" title="Vista iniziale (anche con doppio clic)">
+        <button class="corpo3d-reimposta" id="btnVistaIniziale" type="button" title="Torna alla vista intera">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>
           Vista iniziale</button>
-        <div class="corpo3d-aiuto">trascina per ruotare · rotella per lo zoom</div>
+        <div class="corpo3d-aiuto">clicca una zona per avvicinarti</div>
         <div class="corpo3d-fonte">Modello: BodyParts3D © DBCLS · CC BY 4.0</div>
       </div>
       <aside class="card pop-section pannello-zona">
@@ -170,6 +170,8 @@
         <div class="card-body">
           <div class="zone-chips" id="elencoZone"></div>
           <div id="dettaglioZona" hidden>
+            <button class="btn-primary btn-largo apri-distretto" id="btnApriDistretto" type="button">Apri la sezione del distretto
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
             <ul class="esami-lista" id="listaEsami"></ul>
             <p class="hint esami-vuoti" id="esamiVuoti" hidden>Nessun esame in questa zona: aggiungi il primo.</p>
             <form class="nuovo-esame" id="formEsame" autocomplete="off">
@@ -181,6 +183,46 @@
         </div>
       </aside>
     </div>
+    </div>
+
+    <!-- distretto: modello 3D dedicato, esami e strutture -->
+    <div id="progressDistretto" hidden>
+      <header class="page-head pop-section distretto-testa">
+        <a class="esame-indietro" href="#/progress">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg>
+          Mappa del corpo</a>
+        <div class="kicker">Distretto</div>
+        <h1 id="titoloDistretto">Distretto</h1>
+        <p class="lead">Passa sulle strutture per leggerne il nome, cliccale per isolarle. Sotto trovi gli esami del distretto con i loro appunti.</p>
+      </header>
+      <div class="progress-griglia">
+        <div class="corpo3d distretto3d pop-section" id="modelloDistretto">
+          <div class="corpo3d-stato" id="statoDistretto">Caricamento del modello…</div>
+          <button class="corpo3d-reimposta" id="btnVistaDistretto" type="button" title="Vista iniziale (anche con doppio clic)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>
+            Vista iniziale</button>
+          <div class="corpo3d-aiuto">trascina per ruotare · rotella per lo zoom</div>
+          <div class="corpo3d-fonte">Modello: BodyParts3D © DBCLS · CC BY 4.0</div>
+        </div>
+        <div class="distretto-colonna">
+          <aside class="card pop-section">
+            <div class="card-head"><span class="card-num">01</span><h2 class="card-title">Esami</h2></div>
+            <div class="card-body">
+              <ul class="esami-lista" id="listaEsamiD"></ul>
+              <p class="hint esami-vuoti" id="esamiVuotiD" hidden>Nessun esame in questo distretto: aggiungi il primo.</p>
+              <form class="nuovo-esame" id="formEsameD" autocomplete="off">
+                <input type="text" id="inTitoloEsameD" maxlength="120" placeholder="RM spalla" aria-label="Nome del nuovo esame">
+                <button class="btn-primary" id="btnCreaEsameD" type="submit">Aggiungi</button>
+              </form>
+              <div class="avviso" id="msgEsamiD" hidden></div>
+            </div>
+          </aside>
+          <aside class="card pop-section">
+            <div class="card-head"><span class="card-num">02</span><h2 class="card-title">Strutture</h2><span class="spacer"></span><span class="badge" id="badgeStrutture">—</span></div>
+            <div class="card-body"><div class="legenda" id="legendaDistretto"></div></div>
+          </aside>
+        </div>
+      </div>
     </div>
 
     <!-- esame aperto: albero delle pagine + pagina -->
