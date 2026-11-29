@@ -43,6 +43,23 @@ function blocco(b) {
   }
   if (b.type === 'check') out.fatto = !!b.fatto;
   if (b.type === 'fonte') out.url = urlSicuro(b.url);
+  if (b.type === 'vista3d' || b.type === 'immagine') { delete out.html; out.didascalia = pulisci(String(b.didascalia ?? '')); }
+  if (b.type === 'vista3d') {
+    const slug = (x) => typeof x === 'string' && /^[a-z0-9-]{1,40}$/.test(x);
+    out.zona = zonaDa(b.zona) ? b.zona : 'spalla';
+    out.evidenzia = (Array.isArray(b.evidenzia) ? b.evidenzia : []).filter(slug).slice(0, 8);
+    const v = b.vista && typeof b.vista === 'object' ? b.vista : null;
+    if (v) {
+      out.vista = {};
+      for (const k of ['yaw', 'pitch', 'dist', 'distanza', 'margine']) if (Number.isFinite(+v[k]) && v[k] !== null) out.vista[k] = +v[k];
+      if (Array.isArray(v.t) && v.t.length === 3 && v.t.every((x) => Number.isFinite(+x))) out.vista.t = v.t.map(Number);
+      if (slug(v.fuoco)) out.vista.fuoco = v.fuoco;
+    } else {
+      out.vista = null;
+    }
+  }
+  // le immagini caricate stanno nello storage di chi le ha caricate: da un file si importa solo il segnaposto
+  if (b.type === 'immagine') out.path = '';
   return out;
 }
 
@@ -103,8 +120,8 @@ async function creaEsame(zona, titolo) {
 }
 
 /** Scrive i dati nel database. onPasso(testo) riceve l'avanzamento. */
-export async function importa(dati, onPasso = () => {}) {
-  const esito = { esamiNuovi: 0, esamiEsistenti: 0, pagine: 0, referti: 0, saltate: 0 };
+export async function importa(dati, onPasso = () => {}, { aggiorna = false } = {}) {
+  const esito = { esamiNuovi: 0, esamiEsistenti: 0, pagine: 0, referti: 0, saltate: 0, aggiornate: 0 };
   for (const e of dati.esami) {
     onPasso(`${e.titolo}…`);
     let esame = await esameEsistente(e.zona, e.titolo);
@@ -116,7 +133,15 @@ export async function importa(dati, onPasso = () => {}) {
       const fratelli = esistenti.filter((p) => (p.parent_id || null) === parentId);
       let sort = fratelli.length;
       for (const p of pagine) {
-        if (fratelli.some((f) => f.title === p.titolo)) { esito.saltate += 1; continue; }
+        const gia = fratelli.find((f) => f.title === p.titolo);
+        if (gia && aggiorna) {
+          onPasso(`${e.titolo} › ${p.titolo} (aggiornamento)`);
+          await db.salvaPagina(gia.id, { content: p.content });
+          esito.aggiornate += 1;
+          if (p.sottopagine.length) await scrivi(p.sottopagine, gia.id);
+          continue;
+        }
+        if (gia) { esito.saltate += 1; continue; }
         onPasso(`${e.titolo} › ${p.titolo}`);
         const nuova = await db.creaPagina({ examId: esame.id, parentId, title: p.titolo, sort: sort++, content: p.content });
         esito.pagine += 1;
@@ -129,7 +154,9 @@ export async function importa(dati, onPasso = () => {}) {
       const presenti = (await db.elencoReferti()).filter((r) => r.exam_id === esame.id);
       let sort = presenti.length;
       for (const r of e.referti) {
-        if (presenti.some((x) => x.title === r.titolo)) { esito.saltate += 1; continue; }
+        const gia = presenti.find((x) => x.title === r.titolo);
+        if (gia && aggiorna) { await db.salvaPagina(gia.id, { content: r.content }); esito.aggiornate += 1; continue; }
+        if (gia) { esito.saltate += 1; continue; }
         onPasso(`${e.titolo} › ${r.titolo}`);
         await db.creaReferto({ examId: esame.id, title: r.titolo, sort: sort++, content: r.content });
         esito.referti += 1;

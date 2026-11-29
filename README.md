@@ -30,7 +30,7 @@ supabase/functions/        Edge Function «accesso-qr» (accesso con QR)
 1. ✅ Pagina di test: sito e Supabase raggiungibili dal PC di reparto
 2. ✅ Login con email, password e TOTP; RLS su tutte le tabelle e sullo storage
 3. ✅ MRI progress: mappa 3D del corpo (fissa, zoom scenico sulla zona), sezione di ogni distretto con il suo modello 3D, esami per zona
-4. ✅ Appunti di ogni esame: pagine e sottopagine con editor a blocchi (testo, titoli, elenchi, checklist, pitfall, nota, tabella); immagini in arrivo
+4. ✅ Appunti di ogni esame: pagine e sottopagine con editor a blocchi (testo, titoli, elenchi, checklist, pitfall, nota, tabella, fonti), viste 3D ad alta risoluzione del distretto e immagini dei tuoi casi (ricodificate in WebP senza metadati, bucket privato)
 5. ✅ MRI reports: pre-referti modificabili per esame (scelte, misure, sì/no, testo libero) che compongono il testo da copiare nel PACS
 6. Collegamenti ⓘ dal pre-referto agli appunti
 7. Backup: esportazione completa, immagini comprese
@@ -87,6 +87,12 @@ Come funziona:
 - l'accesso di un PC vale al massimo 12 ore, oltre al logout per inattività e alla chiusura della scheda;
 - in **Sicurezza** vedi i PC collegati (con «Chiudi») e le chiavi (con «Revoca»); una chiave revocata non approva più e non legge più i dati;
 - email, password e TOTP restano come metodo di emergenza («Altri metodi») e servono per registrare un nuovo telefono.
+
+### Immagini negli appunti
+
+- **Vista 3D**: immagine generata nel browser dal modello del distretto (1800 px), con le strutture scelte evidenziate e la legenda. «Configura vista» apre il modello per scegliere angolo e strutture.
+- **Immagine**: scegli un file o incollalo con Ctrl+V. Viene ridisegnata e ricodificata in WebP (lato massimo 2560 px), cosa che elimina EXIF e ogni altro metadato, poi salvata nel bucket privato `media` nella cartella del tuo utente. Si vede tramite indirizzi firmati validi un'ora.
+- **Attenzione**: il testo scritto dentro l'immagine (nome, ID, data) non viene tolto. Ritaglialo prima di caricarla.
 
 ### Come funziona la protezione
 

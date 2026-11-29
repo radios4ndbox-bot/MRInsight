@@ -350,8 +350,8 @@ async function suImporta() {
   const btn = $('btnImporta');
   occupato(btn, true);
   try {
-    const r = await importazione.importa(datiImport, (t) => messaggio('msgImporta', `Importazione: ${t}`));
-    messaggio('msgImporta', `Fatto: ${r.esamiNuovi} esami nuovi, ${r.esamiEsistenti} già presenti, ${r.pagine} pagine e ${r.referti} pre-referti aggiunti${r.saltate ? `, ${r.saltate} saltati perché già presenti` : ''}. Li trovi in MRI progress e MRI reports.`, 'ok');
+    const r = await importazione.importa(datiImport, (t) => messaggio('msgImporta', `Importazione: ${t}`), { aggiorna: $('chkAggiornaImport').checked });
+    messaggio('msgImporta', `Fatto: ${r.esamiNuovi} esami nuovi, ${r.esamiEsistenti} già presenti, ${r.pagine} pagine e ${r.referti} pre-referti aggiunti${r.aggiornate ? `, ${r.aggiornate} aggiornati` : ''}${r.saltate ? `, ${r.saltate} saltati perché già presenti` : ''}. Li trovi in MRI progress e MRI reports.`, 'ok');
     toast('Appunti importati');
     datiImport = null;
     btn.hidden = true;

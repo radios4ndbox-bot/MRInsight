@@ -1,7 +1,8 @@
 // MRInsight — editor a blocchi per le pagine di appunti.
 // Volutamente semplice: blocchi uno sotto l'altro, menu «/», scorciatoie Markdown, trascinamento.
 //
-// creaEditor(radice, { contenuto, onCambio }) → { get(), focusInizio(), distruggi() }
+// creaEditor(radice, { contenuto, onCambio, contesto }) → { get(), focusInizio(), distruggi() }
+// contesto: { zona, examId, caricaImmagine(file) → { path, w, h }, urlImmagine(path) → url, apriLightbox(src, testo) }
 // Formato: { v: 1, blocks: [{ id, type, html?, fatto?, righe? }] }
 
 export const TIPI = {
@@ -15,6 +16,8 @@ export const TIPI = {
   nota: { nome: 'Nota', descr: 'Riquadro informativo', md: '>' },
   tabella: { nome: 'Tabella', descr: 'Righe e colonne', md: '' },
   fonte: { nome: 'Fonte', descr: 'Titolo e link a un articolo', md: '' },
+  vista3d: { nome: 'Vista 3D', descr: 'Immagine del modello anatomico, strutture evidenziate', md: '' },
+  immagine: { nome: 'Immagine', descr: 'Un tuo caso, anonimizzato', md: '' },
   separatore: { nome: 'Separatore', descr: 'Linea orizzontale', md: '---' },
 };
 const TESTUALI = new Set(['testo', 'titolo', 'sottotitolo', 'puntato', 'numerato', 'check', 'pitfall', 'nota', 'fonte']);
@@ -107,7 +110,7 @@ function metti(el, inizio) {
 
 // ───────────────────────── editor ─────────────────────────
 
-export function creaEditor(radice, { contenuto, onCambio = () => {} } = {}) {
+export function creaEditor(radice, { contenuto, onCambio = () => {}, contesto = {} } = {}) {
   radice.classList.add('editor');
   radice.replaceChildren();
   const menu = document.createElement('div');
@@ -168,6 +171,121 @@ export function creaEditor(radice, { contenuto, onCambio = () => {} } = {}) {
     return wrap;
   }
 
+  // ───── figure: vista 3D e immagine ─────
+  const osservatore = 'IntersectionObserver' in window
+    ? new IntersectionObserver((voci) => voci.forEach((v) => { if (v.isIntersecting) { osservatore.unobserve(v.target); disegnaVista(v.target); } }), { rootMargin: '300px' })
+    : null;
+
+  function didascalia(html) {
+    const c = document.createElement('figcaption');
+    c.className = 'didascalia';
+    c.contentEditable = 'true';
+    c.dataset.placeholder = 'Didascalia (facoltativa)';
+    c.innerHTML = pulisci(html || '');
+    return c;
+  }
+
+  function figuraVista(b) {
+    const fig = document.createElement('figure');
+    fig.className = 'figura figura-3d';
+    fig.dataset.spec = JSON.stringify({ zona: b.zona || contesto.zona || 'spalla', evidenzia: Array.isArray(b.evidenzia) ? b.evidenzia.slice(0, 8) : [], vista: b.vista || null });
+    fig.innerHTML = '<div class="figura-img"><img alt="Vista 3D del modello anatomico" hidden><span class="figura-stato">Vista 3D in preparazione…</span></div><div class="figura-legenda"></div>';
+    fig.appendChild(didascalia(b.didascalia));
+    const cmd = document.createElement('div');
+    cmd.className = 'figura-comandi';
+    cmd.innerHTML = '<button type="button" class="btn" data-fig="configura">Configura vista</button>';
+    fig.appendChild(cmd);
+    if (osservatore) osservatore.observe(fig); else setTimeout(() => disegnaVista(fig), 0);
+    return fig;
+  }
+
+  async function disegnaVista(fig) {
+    const img = fig.querySelector('.figura-img img');
+    const stato = fig.querySelector('.figura-stato');
+    stato.hidden = false;
+    stato.textContent = 'Vista 3D in preparazione…';
+    try {
+      const { renderVista } = await import('./render3d.js');
+      const r = await renderVista(JSON.parse(fig.dataset.spec));
+      img.src = r.url;
+      img.hidden = false;
+      stato.hidden = true;
+      const leg = fig.querySelector('.figura-legenda');
+      leg.replaceChildren(...r.legenda.map((x) => {
+        const v = document.createElement('span');
+        v.className = 'figura-voce';
+        const c = document.createElement('span');
+        c.className = 'legenda-colore';
+        c.style.background = x.colore;
+        v.append(c, document.createTextNode(x.nome));
+        return v;
+      }));
+    } catch (e) {
+      stato.textContent = `Vista 3D non disponibile (${e && e.message ? e.message : e}).`;
+    }
+  }
+
+  function figuraImmagine(b) {
+    const fig = document.createElement('figure');
+    fig.className = 'figura figura-foto';
+    if (b.path) { fig.dataset.path = b.path; fig.dataset.w = b.w || ''; fig.dataset.h = b.h || ''; }
+    fig.innerHTML = `<div class="figura-img"><img alt="Immagine degli appunti" hidden><div class="figura-vuota">
+      <button type="button" class="btn-secondary" data-fig="scegli">Scegli un'immagine…</button>
+      <p class="hint">Solo immagini anonimizzate: niente nomi, ID o date, nemmeno scritti dentro l'immagine. Puoi anche incollarla con Ctrl+V.</p></div>
+      <span class="figura-stato" hidden></span></div>
+      <input type="file" class="figura-file" accept="image/png,image/jpeg,image/webp" hidden>`;
+    fig.appendChild(didascalia(b.didascalia));
+    const cmd = document.createElement('div');
+    cmd.className = 'figura-comandi';
+    cmd.innerHTML = '<button type="button" class="btn" data-fig="scegli">Sostituisci immagine</button>';
+    fig.appendChild(cmd);
+    if (b.path) mostraFoto(fig);
+    return fig;
+  }
+
+  async function mostraFoto(fig) {
+    const img = fig.querySelector('.figura-img img');
+    const vuota = fig.querySelector('.figura-vuota');
+    const stato = fig.querySelector('.figura-stato');
+    vuota.hidden = true;
+    fig.classList.add('con-foto');
+    if (!contesto.urlImmagine) { stato.hidden = false; stato.textContent = 'Immagine non disponibile qui.'; return; }
+    try {
+      img.src = await contesto.urlImmagine(fig.dataset.path);
+      img.hidden = false;
+      stato.hidden = true;
+    } catch (e) {
+      stato.hidden = false;
+      stato.textContent = `Immagine non caricata (${e && e.message ? e.message : e}).`;
+    }
+  }
+
+  async function carica(fig, file) {
+    const stato = fig.querySelector('.figura-stato');
+    if (!contesto.caricaImmagine) { stato.hidden = false; stato.textContent = 'Caricamento non disponibile qui.'; return; }
+    stato.hidden = false;
+    stato.textContent = 'Conversione e caricamento…';
+    fig.querySelector('.figura-vuota').hidden = true;
+    try {
+      const r = await contesto.caricaImmagine(file);
+      fig.dataset.path = r.path; fig.dataset.w = r.w; fig.dataset.h = r.h;
+      await mostraFoto(fig);
+      cambiato();
+    } catch (e) {
+      stato.textContent = `Caricamento non riuscito: ${e && e.message ? e.message : e}`;
+      if (!fig.dataset.path) fig.querySelector('.figura-vuota').hidden = false;
+    }
+  }
+
+  async function configura(fig) {
+    const { apriConfiguratore } = await import('./configuratore3d.js');
+    const r = await apriConfiguratore(JSON.parse(fig.dataset.spec));
+    if (!r) return;
+    fig.dataset.spec = JSON.stringify(r);
+    disegnaVista(fig);
+    cambiato();
+  }
+
   function creaBlocco(b) {
     const tipo = TIPI[b.type] ? b.type : 'testo';
     const el = document.createElement('div');
@@ -222,6 +340,10 @@ export function creaEditor(radice, { contenuto, onCambio = () => {} } = {}) {
     } else if (tipo === 'separatore') {
       el.tabIndex = 0;
       corpo.appendChild(document.createElement('hr'));
+    } else if (tipo === 'vista3d') {
+      corpo.appendChild(figuraVista(b));
+    } else if (tipo === 'immagine') {
+      corpo.appendChild(figuraImmagine(b));
     }
     el.appendChild(corpo);
     return el;
@@ -244,6 +366,14 @@ export function creaEditor(radice, { contenuto, onCambio = () => {} } = {}) {
     if (tipo === 'check') b.fatto = el.querySelector('.blocco-spunta').checked;
     if (tipo === 'fonte') b.url = urlSicuro(el.querySelector('.fonte-url').value);
     if (tipo === 'tabella') b.righe = [...el.querySelectorAll('tr')].map((tr) => [...tr.children].map((td) => pulisci(td.innerHTML)));
+    if (tipo === 'vista3d') { Object.assign(b, JSON.parse(el.querySelector('.figura').dataset.spec)); b.didascalia = pulisci(el.querySelector('.didascalia').innerHTML); }
+    if (tipo === 'immagine') {
+      const f = el.querySelector('.figura');
+      b.path = f.dataset.path || '';
+      b.w = Number(f.dataset.w) || null;
+      b.h = Number(f.dataset.h) || null;
+      b.didascalia = pulisci(el.querySelector('.didascalia').innerHTML);
+    }
     return b;
   }
 
@@ -267,6 +397,8 @@ export function creaEditor(radice, { contenuto, onCambio = () => {} } = {}) {
     const html = TESTUALI.has(vecchio.type) ? vecchio.html : '';
     const nuovo = creaBlocco({ id: vecchio.id, type: tipo, html: TESTUALI.has(tipo) ? html : '' });
     el.replaceWith(nuovo);
+    if (tipo === 'vista3d') setTimeout(() => configura(nuovo.querySelector('.figura')), 0);
+    if (tipo === 'immagine') nuovo.querySelector('.figura-file').click();
     if (!TESTUALI.has(tipo) && tipo !== 'tabella') {
       // un separatore non si scrive: si aggiunge subito un paragrafo sotto
       const sotto = nuovo.nextElementSibling;
@@ -353,6 +485,11 @@ export function creaEditor(radice, { contenuto, onCambio = () => {} } = {}) {
 
   // ───── input: menu «/» e scorciatoie Markdown ─────
   lista.addEventListener('input', (e) => {
+    if (e.target.classList && e.target.classList.contains('didascalia')) {
+      if (e.target.innerHTML === '<br>') e.target.innerHTML = '';
+      cambiato();
+      return;
+    }
     if (e.target.classList && e.target.classList.contains('fonte-url')) {
       aggiornaLink(bloccoDi(e.target).querySelector('.fonte-apri'), e.target.value);
       cambiato();
@@ -375,6 +512,12 @@ export function creaEditor(radice, { contenuto, onCambio = () => {} } = {}) {
   });
 
   lista.addEventListener('change', (e) => {
+    if (e.target.classList.contains('figura-file')) {
+      const f = e.target.files[0];
+      e.target.value = '';
+      if (f) carica(e.target.closest('.figura'), f);
+      return;
+    }
     if (e.target.classList.contains('blocco-spunta')) {
       bloccoDi(e.target).classList.toggle('fatto', e.target.checked);
       cambiato();
@@ -383,6 +526,21 @@ export function creaEditor(radice, { contenuto, onCambio = () => {} } = {}) {
 
   // incolla solo testo: una riga va nel blocco, più righe diventano più blocchi
   lista.addEventListener('paste', (e) => {
+    const immagini = [...((e.clipboardData && e.clipboardData.files) || [])].filter((f) => f.type.startsWith('image/'));
+    if (immagini.length && contesto.caricaImmagine && bloccoDi(e.target)) {
+      e.preventDefault();
+      let rif = bloccoDi(e.target);
+      for (const f of immagini) {
+        rif = inserisciDopo(rif, { type: 'immagine' }, false);
+        carica(rif.querySelector('.figura'), f);
+      }
+      return;
+    }
+    if (e.target.classList && e.target.classList.contains('didascalia')) {
+      e.preventDefault();
+      document.execCommand('insertText', false, (e.clipboardData || window.clipboardData).getData('text/plain').replace(/\s+/g, ' '));
+      return;
+    }
     const t = e.target.closest('.blocco-testo, .cella');
     if (!t) return;
     e.preventDefault();
@@ -416,6 +574,11 @@ export function creaEditor(radice, { contenuto, onCambio = () => {} } = {}) {
       if (e.key === 'ArrowUp') { e.preventDefault(); evidenziaVoce(statoMenu.indice - 1); return; }
       if (e.key === 'Enter') { e.preventDefault(); eseguiVoce(statoMenu.indice); return; }
       if (e.key === 'Escape') { e.preventDefault(); chiudiMenu(); return; }
+    }
+
+    if (e.target.classList && e.target.classList.contains('didascalia')) {
+      if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); }
+      return;
     }
 
     // separatore selezionato
@@ -553,6 +716,18 @@ export function creaEditor(radice, { contenuto, onCambio = () => {} } = {}) {
     }
     const bt = e.target.closest('.tabella-comandi button');
     if (bt) azioneTabella(el, bt.dataset.tab);
+    const fb = e.target.closest('[data-fig]');
+    if (fb) {
+      const fig = fb.closest('.figura');
+      if (fb.dataset.fig === 'configura') configura(fig);
+      if (fb.dataset.fig === 'scegli') fig.querySelector('.figura-file').click();
+      return;
+    }
+    const im = e.target.closest('.figura-img img');
+    if (im && !im.hidden && contesto.apriLightbox) {
+      const fig = im.closest('.figura');
+      contesto.apriLightbox(im.src, fig.querySelector('.didascalia').textContent.trim());
+    }
   });
 
   // ───── trascinamento dei blocchi ─────
@@ -609,6 +784,7 @@ export function creaEditor(radice, { contenuto, onCambio = () => {} } = {}) {
     focusInizio() { focalizza(lista.firstElementChild, true); },
     focusFine() { focalizza(lista.lastElementChild, false); },
     distruggi() {
+      if (osservatore) osservatore.disconnect();
       document.removeEventListener('mousedown', fuoriMenu);
       radice.replaceChildren();
     },

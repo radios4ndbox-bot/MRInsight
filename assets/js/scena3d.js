@@ -146,12 +146,13 @@ export async function creaScena(contenitore, url, opzioni = {}) {
   const progColore = compila(VS, FS);
   const progId = compila(VS, FS_ID);
 
+  const stileBase = (p) => ({ colore: [0.7, 0.75, 0.85], alpha: 1, rim: 0.2, trasparente: false, selezionabile: true, ...(stile ? stile(p) : {}) });
   const parti = modello.parti.map((p, i) => {
     if (p.i32 && !ext32) return null;
     const vq = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vq); gl.bufferData(gl.ARRAY_BUFFER, p.q, gl.STATIC_DRAW);
     const vn = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vn); gl.bufferData(gl.ARRAY_BUFFER, p.nrm, gl.STATIC_DRAW);
     const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, p.idx, gl.STATIC_DRAW);
-    const st = { colore: [0.7, 0.75, 0.85], alpha: 1, rim: 0.2, trasparente: false, selezionabile: true, ...(stile ? stile(p) : {}) };
+    const st = stileBase(p);
     return { ...p, vq, vn, ib, tipo: p.i32 ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT, pickId: i + 1, st };
   }).filter(Boolean);
   const perId = new Map(parti.map((p) => [p.id, p]));
@@ -379,6 +380,34 @@ export async function creaScena(contenitore, url, opzioni = {}) {
 
   return {
     parti: parti.map((p) => ({ id: p.id, nome: p.nome, ruolo: p.ruolo })),
+    /** Ricalcola gli stili: fn(parte, stileBase) → modifiche (es. evidenziazioni per le viste negli appunti). */
+    stili(fn) { for (const m of parti) { const b = stileBase(m); m.st = { ...b, ...(fn ? fn(m, b) : {}) }; } ridisegna = true; },
+    /** Punto di vista corrente, da salvare e riapplicare. */
+    vista() { return { yaw: cam.yaw, pitch: cam.pitch, dist: cam.dist, t: [...cam.t] }; },
+    impostaVista(v, durata = 0) {
+      if (!v) return;
+      // forma salvata dal configuratore: { yaw, pitch, dist, t }
+      // forma scritta a mano negli appunti: { yaw, pitch, fuoco: id struttura, margine } oppure { yaw, pitch, distanza }
+      const f = v.fuoco && perId.get(v.fuoco);
+      const a = {
+        yaw: Number.isFinite(+v.yaw) ? +v.yaw : INIZIO.yaw,
+        pitch: Number.isFinite(+v.pitch) ? +v.pitch : INIZIO.pitch,
+        dist: +v.dist || (f ? Math.max(dimensione * 0.22, f.dimensione * (+v.margine || 2.6)) : (+v.distanza ? dimensione * +v.distanza : INIZIO.dist)),
+        t: Array.isArray(v.t) && v.t.length === 3 ? v.t.map(Number) : (f ? [...f.centro] : [...INIZIO.t]),
+      };
+      if (durata > 0) vola(a, durata);
+      else { volo = null; Object.assign(cam, { yaw: a.yaw, pitch: a.pitch, dist: a.dist, t: a.t }); ridisegna = true; }
+    },
+    /** Immagine PNG della scena alla risoluzione richiesta (sfondo trasparente). */
+    istantanea(larghezza, altezza) {
+      const ow = canvas.width, oh = canvas.height;
+      canvas.width = larghezza; canvas.height = altezza;
+      disegna();
+      const url = canvas.toDataURL('image/png');
+      canvas.width = ow; canvas.height = oh;
+      ridisegna = true;
+      return url;
+    },
     fonte: modello.header.fonte,
     seleziona(id) { selezione = id; ridisegna = true; },
     evidenzia(id) { if (id !== passaggio) { passaggio = id; ridisegna = true; } },

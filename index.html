@@ -415,7 +415,8 @@
     <section class="card pop-section">
       <div class="card-head"><span class="card-num">06</span><h2 class="card-title">Importa appunti</h2></div>
       <div class="card-body">
-        <p class="hint senza-margine">Carica un file di appunti MRInsight (.json). Gli esami già presenti, con stessa zona e titolo, ricevono solo le pagine che mancano: nulla viene sovrascritto.</p>
+        <p class="hint senza-margine">Carica un file di appunti MRInsight (.json). Gli esami già presenti, con stessa zona e titolo, ricevono le pagine che mancano.</p>
+        <label class="mod-check spaziato"><input type="checkbox" id="chkAggiornaImport"> Aggiorna anche le pagine e i pre-referti con lo stesso titolo (la versione precedente resta nella cronologia)</label>
         <input type="file" id="fileImporta" accept=".json,application/json" hidden>
         <div class="action-row">
           <button class="btn-secondary" type="button" id="btnScegliImporta">Scegli il file…</button>

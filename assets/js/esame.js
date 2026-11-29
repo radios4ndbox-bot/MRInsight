@@ -5,6 +5,7 @@ import { messaggioErrore } from './sb.js';
 import { zonaDa } from './zone.js';
 import * as db from './pagine.js';
 import { creaEditor } from './editor.js';
+import * as media from './media.js';
 
 const $ = (id) => document.getElementById(id);
 const MAX_LIVELLI = 3;
@@ -284,7 +285,17 @@ async function mostraPagina(id) {
     const titolo = $('titoloPagina');
     titolo.textContent = p.title === 'Senza titolo' ? '' : p.title;
     st.sporco = false;
-    st.editor = creaEditor($('editorPagina'), { contenuto: p.content, onCambio: segnaModifica });
+    st.editor = creaEditor($('editorPagina'), {
+      contenuto: p.content,
+      onCambio: segnaModifica,
+      contesto: {
+        zona: st.esame.zona,
+        examId: st.esame.id,
+        caricaImmagine: (file) => media.caricaImmagine(file, { examId: st.esame.id }),
+        urlImmagine: media.urlImmagine,
+        apriLightbox: media.apriLightbox,
+      },
+    });
     statoSalvataggio(`Salvato · ${new Date(p.updated_at).toLocaleString('it-IT', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}`, 'ok');
     if (st.titoloDaSelezionare) {
       st.titoloDaSelezionare = false;
