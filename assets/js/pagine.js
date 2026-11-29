@@ -55,3 +55,24 @@ export async function eliminaPagina(id) {
 export async function riordina(righe) {
   await Promise.all(righe.map((r) => sb.from('pages').update({ sort: r.sort, parent_id: r.parent_id }).eq('id', r.id).then(esito)));
 }
+
+// ───────────────────────── pre-referti (pages con kind = 'referto') ─────────────────────────
+
+export async function elencoEsami() {
+  return esito(await sb.from('exams').select('id, title, zona, sort').order('sort', { ascending: true }).order('title', { ascending: true }));
+}
+
+export async function elencoReferti() {
+  return esito(await sb.from('pages')
+    .select('id, exam_id, title, sort')
+    .eq('kind', 'referto')
+    .order('sort', { ascending: true })
+    .order('created_at', { ascending: true }));
+}
+
+export async function creaReferto({ examId, title = 'Pre-referto', sort = 0, content }) {
+  return esito(await sb.from('pages')
+    .insert({ exam_id: examId, parent_id: null, title, sort, kind: 'referto', content })
+    .select('id, exam_id, title, sort')
+    .single());
+}

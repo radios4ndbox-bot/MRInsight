@@ -15,6 +15,7 @@
 <link rel="stylesheet" href="assets/css/base.css">
 <link rel="stylesheet" href="assets/css/app.css">
 <link rel="stylesheet" href="assets/css/editor.css">
+<link rel="stylesheet" href="assets/css/referti.css">
 </head>
 <body>
 
@@ -266,15 +267,61 @@
   </section>
 
   <!-- ════ MRI reports ════ -->
-  <section class="vista page" data-vista="reports" hidden>
-    <header class="page-head pop-section">
-      <div class="kicker">MRI reports</div>
-      <h1>Pre-referti</h1>
-      <p class="lead">Qui arriveranno i pre-referti, divisi per esame e area valutata: campi da compilare a sinistra, testo pronto da copiare nel PACS a destra.</p>
-    </header>
-    <section class="card pop-section">
-      <div class="card-body testo">In costruzione: prima completiamo MRI progress (esami e appunti), poi i pre-referti useranno gli stessi esami.</div>
-    </section>
+  <section class="vista page page-larga" data-vista="reports" hidden>
+    <div class="esame-layout referti-layout">
+      <aside class="esame-lato">
+        <div class="kicker esame-kicker">MRI reports</div>
+        <div class="esame-nome referti-titolo-lato">Pre-referti</div>
+        <div class="albero" id="elencoReferti" role="navigation" aria-label="Pre-referti per esame"></div>
+        <p class="hint" id="refertiVuoti" hidden>Nessun esame ancora: creali in MRI progress, dentro la sezione del distretto.</p>
+      </aside>
+
+      <section class="esame-pagina referto-area">
+        <div class="pagina-vuota" id="refertoVuoto">
+          <h2>Scegli un pre-referto</h2>
+          <p class="lead">A sinistra trovi gli esami divisi per distretto. Apri un pre-referto per compilarlo, oppure crea un modello nuovo con «+» accanto all'esame.</p>
+        </div>
+
+        <div id="refertoAperto" hidden>
+          <div class="pagina-barra">
+            <div class="briciole" id="bricioleReferto" role="navigation" aria-label="Percorso"></div>
+            <span class="spacer"></span>
+            <span class="stato-salvataggio" id="statoReferto" role="status"></span>
+            <div class="segmenti" id="modoReferto" role="tablist">
+              <button type="button" class="on" data-modo="compila" role="tab">Compila</button>
+              <button type="button" data-modo="modifica" role="tab">Modifica modello</button>
+            </div>
+          </div>
+          <h1 class="pagina-titolo" id="titoloReferto" data-placeholder="Senza titolo"></h1>
+
+          <div class="compila-griglia" id="compilaReferto">
+            <div class="campi" id="campiReferto"></div>
+            <aside class="card anteprima-referto">
+              <div class="card-head">
+                <h2 class="card-title">Testo del referto</h2><span class="spacer"></span>
+                <button class="btn" type="button" id="btnAzzeraReferto">Azzera</button>
+                <button class="btn-primary" type="button" id="btnCopiaReferto">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>
+                  Copia</button>
+              </div>
+              <div class="card-body">
+                <pre class="testo-referto" id="testoReferto"></pre>
+                <p class="hint senza-margine">Il referto compilato resta solo in questa pagina e non viene salvato: copialo nel PACS. Nessun dato del paziente qui.</p>
+              </div>
+            </aside>
+          </div>
+
+          <div id="modificaReferto" hidden>
+            <p class="hint">Ogni campo ha le sue frasi: nel referto compaiono nell'ordine dei blocchi, raggruppate sotto la sezione che le precede. Nelle misure e nel testo libero <code>{valore}</code> viene sostituito con quanto scrivi. Il modello si salva da solo.</p>
+            <div class="editor-modello" id="editorModello"></div>
+            <div class="aggiungi-campi" id="aggiungiCampi"></div>
+            <div class="action-row spaziato">
+              <button class="btn-pericolo" type="button" id="btnEliminaReferto">Elimina questo pre-referto</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
   </section>
 
   <!-- ════ sicurezza ════ -->

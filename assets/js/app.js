@@ -7,6 +7,7 @@ import { inserisciLogo, ICONE, copiaTesto } from './ui.js';
 import { apriProgress, salvaInSospeso } from './progress.js';
 import * as chiave from './chiave.js';
 import * as importazione from './importa.js';
+import { apriReports, salvaRefertoInSospeso } from './referti.js';
 
 const $ = (id) => document.getElementById(id);
 const ROTTE_PRIVATE = ['progress', 'reports', 'sicurezza'];
@@ -314,6 +315,7 @@ async function suRotta() {
     controllaFattori();
     await apriProgress({ toast });
   }
+  if (rotta === 'reports') await apriReports({ toast });
   if (rotta === 'sicurezza') await Promise.all([caricaStato(), caricaFattori(), caricaChiavi(), caricaPc()]);
 }
 
@@ -336,7 +338,7 @@ async function suFileImporta() {
       li.textContent = `${e.titolo} · ${e.nomeZona} · ${n} ${n === 1 ? 'pagina' : 'pagine'} principali`;
       return li;
     }));
-    messaggio('msgImporta', `${file.name}: ${datiImport.esami.length} ${datiImport.esami.length === 1 ? 'esame' : 'esami'}, ${datiImport.pagine} pagine in tutto. Controlla e premi «Importa».`);
+    messaggio('msgImporta', `${file.name}: ${datiImport.esami.length} ${datiImport.esami.length === 1 ? 'esame' : 'esami'}, ${datiImport.pagine} pagine di appunti${datiImport.referti ? `, ${datiImport.referti} pre-referti` : ''}. Controlla e premi «Importa».`);
     $('btnImporta').hidden = false;
   } catch (e) {
     messaggio('msgImporta', e.message, 'fail');
@@ -349,7 +351,7 @@ async function suImporta() {
   occupato(btn, true);
   try {
     const r = await importazione.importa(datiImport, (t) => messaggio('msgImporta', `Importazione: ${t}`));
-    messaggio('msgImporta', `Fatto: ${r.esamiNuovi} esami nuovi, ${r.esamiEsistenti} già presenti, ${r.pagine} pagine aggiunte${r.saltate ? `, ${r.saltate} saltate perché già presenti` : ''}. Le trovi in MRI progress.`, 'ok');
+    messaggio('msgImporta', `Fatto: ${r.esamiNuovi} esami nuovi, ${r.esamiEsistenti} già presenti, ${r.pagine} pagine e ${r.referti} pre-referti aggiunti${r.saltate ? `, ${r.saltate} saltati perché già presenti` : ''}. Li trovi in MRI progress e MRI reports.`, 'ok');
     toast('Appunti importati');
     datiImport = null;
     btn.hidden = true;
@@ -602,7 +604,7 @@ async function esci(scope = 'local', motivo = '', chiesto = false) {
   stato.registrazione = null;
   stato.provaRls = null;
   // prima di chiudere la sessione salva la pagina di appunti aperta
-  if (stato.dentro) { try { await salvaInSospeso(); } catch (_) { /* si esce comunque */ } }
+  if (stato.dentro) { try { await salvaInSospeso(); await salvaRefertoInSospeso(); } catch (_) { /* si esce comunque */ } }
   try {
     await auth.esci(scope);
   } catch (_) { /* la sessione locale è comunque cancellata */ }

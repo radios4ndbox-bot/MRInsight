@@ -5,7 +5,8 @@
 //   "formato": "mrinsight-appunti", "v": 1,
 //   "esami": [
 //     { "zona": "spalla", "titolo": "RM spalla",
-//       "pagine": [ { "titolo": "Anatomia", "blocchi": [ ... ], "sottopagine": [ ... ] } ] }
+//       "pagine": [ { "titolo": "Anatomia", "blocchi": [ ... ], "sottopagine": [ ... ] } ],
+//       "referti": [ { "titolo": "Pre-referto RM spalla", "modello": { "blocks": [ ... ] } } ] }
 //   ]
 // }
 // I blocchi hanno lo stesso formato dell'editor. Tutto viene ripulito prima di arrivare al database.
@@ -15,6 +16,7 @@ import { sb } from './sb.js';
 import { zonaDa } from './zone.js';
 import { TIPI, pulisci, urlSicuro } from './editor.js';
 import * as db from './pagine.js';
+import { normalizza as normalizzaReferto } from './referto-modello.js';
 
 const MAX_LIVELLI = 3;
 const MAX_FILE = 5 * 1024 * 1024;
@@ -64,16 +66,22 @@ export async function leggiFile(file) {
   if (!dati || dati.formato !== 'mrinsight-appunti' || dati.v !== 1 || !Array.isArray(dati.esami)) {
     throw new Error('Formato non riconosciuto: atteso un file di appunti MRInsight.');
   }
-  const conta = { pagine: 0 };
+  const conta = { pagine: 0, referti: 0 };
   const esami = dati.esami.map((e) => {
     const zona = zonaDa(e.zona);
     if (!zona) throw new Error(`Zona sconosciuta: «${e.zona}».`);
     const titolo = testo(e.titolo, 120);
     if (!titolo) throw new Error('Un esame non ha titolo.');
-    return { zona: zona.id, nomeZona: zona.nome, titolo, pagine: (Array.isArray(e.pagine) ? e.pagine : []).map((p) => pagina(p, 1, conta)) };
+    const referti = (Array.isArray(e.referti) ? e.referti : []).map((r) => {
+      const t = testo(r && r.titolo, 160);
+      if (!t) throw new Error('Un pre-referto non ha titolo.');
+      conta.referti += 1;
+      return { titolo: t, content: normalizzaReferto(r.modello) };
+    });
+    return { zona: zona.id, nomeZona: zona.nome, titolo, pagine: (Array.isArray(e.pagine) ? e.pagine : []).map((p) => pagina(p, 1, conta)), referti };
   });
   if (!esami.length) throw new Error('Il file non contiene esami.');
-  return { esami, pagine: conta.pagine };
+  return { esami, pagine: conta.pagine, referti: conta.referti };
 }
 
 async function esameEsistente(zona, titolo) {
@@ -96,7 +104,7 @@ async function creaEsame(zona, titolo) {
 
 /** Scrive i dati nel database. onPasso(testo) riceve l'avanzamento. */
 export async function importa(dati, onPasso = () => {}) {
-  const esito = { esamiNuovi: 0, esamiEsistenti: 0, pagine: 0, saltate: 0 };
+  const esito = { esamiNuovi: 0, esamiEsistenti: 0, pagine: 0, referti: 0, saltate: 0 };
   for (const e of dati.esami) {
     onPasso(`${e.titolo}…`);
     let esame = await esameEsistente(e.zona, e.titolo);
@@ -116,6 +124,17 @@ export async function importa(dati, onPasso = () => {}) {
       }
     };
     await scrivi(e.pagine, null);
+
+    if (e.referti.length) {
+      const presenti = (await db.elencoReferti()).filter((r) => r.exam_id === esame.id);
+      let sort = presenti.length;
+      for (const r of e.referti) {
+        if (presenti.some((x) => x.title === r.titolo)) { esito.saltate += 1; continue; }
+        onPasso(`${e.titolo} › ${r.titolo}`);
+        await db.creaReferto({ examId: esame.id, title: r.titolo, sort: sort++, content: r.content });
+        esito.referti += 1;
+      }
+    }
   }
   return esito;
 }

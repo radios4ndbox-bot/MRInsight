@@ -31,9 +31,10 @@ supabase/functions/        Edge Function «accesso-qr» (accesso con QR)
 2. ✅ Login con email, password e TOTP; RLS su tutte le tabelle e sullo storage
 3. ✅ MRI progress: mappa 3D del corpo (fissa, zoom scenico sulla zona), sezione di ogni distretto con il suo modello 3D, esami per zona
 4. ✅ Appunti di ogni esame: pagine e sottopagine con editor a blocchi (testo, titoli, elenchi, checklist, pitfall, nota, tabella); immagini in arrivo
-5. MRI reports: pre-referti per esame e area valutata, con collegamenti ⓘ agli appunti
-6. Backup: esportazione completa, immagini comprese
-7. ✅ Accesso con QR approvato dal telefono (TOTP solo per emergenza)
+5. ✅ MRI reports: pre-referti modificabili per esame (scelte, misure, sì/no, testo libero) che compongono il testo da copiare nel PACS
+6. Collegamenti ⓘ dal pre-referto agli appunti
+7. Backup: esportazione completa, immagini comprese
+8. ✅ Accesso con QR approvato dal telefono (TOTP solo per emergenza)
 
 ## Creare il progetto Supabase
 

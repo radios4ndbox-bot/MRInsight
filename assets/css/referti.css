@@ -1,0 +1,91 @@
+/* ══════════════ MRI reports: pre-referti ══════════════ */
+
+.referti-titolo-lato{cursor:default;}
+.referti-titolo-lato:hover{background:none;}
+.referti-zona + .referti-zona{margin-top:12px;}
+.referti-zona-nome{margin:0 6px 4px; font-family:var(--mono); font-size:10.5px; letter-spacing:.14em; text-transform:uppercase; color:var(--sky);}
+.referti-esame{padding-left:6px;}
+.referti-esame-nome{font-weight:500; cursor:default;}
+.referti-azioni{opacity:.55;}
+.referti-voce{padding:0 4px 0 20px; text-decoration:none; color:var(--text); font-size:13px; gap:7px; min-height:30px;}
+.referti-voce .albero-titolo{flex:1;}
+.referto-area{max-width:none; padding-left:0;}
+#refertoAperto{transition:opacity .2s ease;}
+#refertoAperto.in-caricamento{opacity:.4; pointer-events:none;}
+#titoloReferto[contenteditable="true"]{border-bottom:1px dashed var(--border2);}
+
+.segmenti{display:inline-flex; padding:3px; border-radius:10px; background:var(--surface2); border:1px solid var(--border);}
+.segmenti button{border:none; background:none; cursor:pointer; padding:5px 12px; border-radius:7px; font-size:12px; font-weight:500; color:var(--muted);
+  transition:background-color .15s ease, color .15s ease;}
+.segmenti button.on{background:var(--surface); color:var(--accent); box-shadow:0 1px 3px rgba(15,26,43,.12);}
+
+/* ── compilazione ── */
+.compila-griglia{display:grid; grid-template-columns:minmax(0,1fr) minmax(320px,0.9fr); gap:22px; align-items:start;}
+.campi{display:flex; flex-direction:column; gap:10px; min-width:0;}
+.campo-sezione{margin:14px 0 2px; font-size:13px; font-weight:600; letter-spacing:.06em; text-transform:uppercase; color:var(--accent);}
+.campo-sezione:first-child{margin-top:0;}
+.campo-fisso{margin:0; padding:6px 10px; border-left:2px solid var(--accent-line); font-size:12px; color:var(--muted); white-space:pre-wrap;}
+.campo{padding:10px 12px; border:1px solid var(--border); border-radius:10px; background:var(--surface); animation:popSection .35s var(--molla) both;}
+.campo-etichetta{font-size:12.5px; font-weight:500; color:var(--text); margin-bottom:7px;}
+.campo-opzioni{display:flex; flex-wrap:wrap; gap:6px;}
+.opzione{padding:5px 11px; border-radius:999px; border:1px solid var(--border2); background:var(--surface2); cursor:pointer;
+  font-size:12px; color:var(--text); transition:background-color .15s ease, color .15s ease, border-color .15s ease, transform .2s var(--molla);}
+.opzione:hover{border-color:var(--accent-line);}
+.opzione:active{transform:scale(.96);}
+.opzione[aria-pressed="true"]{background:var(--accent); border-color:var(--accent); color:#fff;}
+.campo-misura{display:flex; align-items:center; gap:8px;}
+.campo-misura input{width:110px; font-family:var(--mono);}
+.campo-unita{font-size:12px; color:var(--muted);}
+.campo textarea, .campo input[type=text]{width:100%;}
+.campo-misura input[type=text]{width:110px;}
+.campo-sino{display:flex; align-items:center; gap:10px; cursor:pointer;}
+.campo-sino .campo-etichetta{margin:0;}
+.campo-sino input{position:absolute; opacity:0; width:1px; height:1px;}
+.interruttore{position:relative; flex:none; width:36px; height:20px; border-radius:999px; background:var(--border2); transition:background-color .2s ease;}
+.interruttore::after{content:''; position:absolute; top:2px; left:2px; width:16px; height:16px; border-radius:50%; background:#fff;
+  box-shadow:0 1px 3px rgba(0,0,0,.25); transition:transform .25s var(--molla);}
+.campo-sino input:checked + .interruttore{background:var(--accent);}
+.campo-sino input:checked + .interruttore::after{transform:translateX(16px);}
+.campo-sino input:focus-visible + .interruttore{box-shadow:0 0 0 3px rgba(30,79,168,.2);}
+
+.anteprima-referto{position:sticky; top:calc(var(--nav-h) + 16px);}
+.anteprima-referto .card-head{gap:8px;}
+.anteprima-referto .btn-primary svg{width:14px; height:14px;}
+.testo-referto{margin:0 0 10px; max-height:60vh; overflow:auto; padding:12px 14px; border-radius:10px; background:var(--surface2); border:1px solid var(--border);
+  font-family:var(--sans); font-size:13.5px; line-height:1.6; white-space:pre-wrap; word-break:break-word; color:var(--text);}
+.testo-referto.vuoto{color:var(--faint);}
+
+/* ── modifica del modello ── */
+.editor-modello{display:flex; flex-direction:column; gap:10px;}
+.mod-blocco{border:1px solid var(--border); border-radius:12px; background:var(--surface); overflow:hidden; animation:popSection .3s var(--molla) both;}
+.mod-sezione{border-color:var(--accent-line);}
+.mod-sezione .mod-testa{background:var(--accent-bg);}
+.mod-testa{display:flex; align-items:center; gap:8px; padding:6px 8px 6px 12px; background:var(--surface2); border-bottom:1px solid var(--border);}
+.mod-tipo{font-family:var(--mono); font-size:10.5px; letter-spacing:.12em; text-transform:uppercase; color:var(--accent);}
+.mod-azioni{margin-left:auto; display:flex; gap:2px;}
+.mod-azione{width:26px; height:26px; display:grid; place-items:center; border:none; border-radius:6px; background:none; cursor:pointer; color:var(--muted); flex:none;}
+.mod-azione svg{width:14px; height:14px;}
+.mod-azione:hover{background:#fff; color:var(--accent);}
+.mod-azione.pericolo:hover{color:var(--fail); background:var(--fail-bg);}
+.mod-corpo{display:flex; flex-direction:column; gap:10px; padding:12px;}
+.mod-campo{display:flex; flex-direction:column; gap:4px;}
+.mod-lab{font-size:11px; color:var(--muted);}
+.mod-campo textarea{resize:vertical; min-height:44px;}
+.mod-riga{display:grid; grid-template-columns:110px minmax(0,1fr); gap:10px;}
+.mod-opzioni{display:flex; flex-direction:column; gap:6px;}
+.mod-opzione{display:grid; grid-template-columns:18px 170px minmax(0,1fr) 28px; gap:8px; align-items:start;}
+.mod-opzione input[type=radio]{margin-top:10px; accent-color:var(--accent);}
+.mod-opzione textarea{resize:vertical; min-height:38px;}
+.mod-piedi{display:flex; align-items:center; gap:14px;}
+.mod-check{display:inline-flex; align-items:center; gap:6px; font-size:12px; color:var(--muted); cursor:pointer;}
+.mod-check input{accent-color:var(--accent);}
+.aggiungi-campi{display:flex; flex-wrap:wrap; gap:8px; margin-top:14px; padding-top:14px; border-top:1px dashed var(--border2);}
+.aggiungi-campo{display:inline-flex; align-items:center; gap:6px;}
+.aggiungi-campo svg{width:13px; height:13px;}
+
+@media (max-width:1100px){
+  .compila-griglia{grid-template-columns:1fr;}
+  .anteprima-referto{position:static;}
+  .mod-opzione{grid-template-columns:18px minmax(0,1fr) 28px;}
+  .mod-opzione textarea{grid-column:2 / span 2;}
+}
