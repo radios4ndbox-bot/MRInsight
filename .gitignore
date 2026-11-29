@@ -16,3 +16,6 @@ backup/
 backups/
 *.zip
 MRInsight-backup-*
+
+# file di appunti da importare: contenuti, non codice
+contenuti/

@@ -240,7 +240,7 @@
     <header class="page-head pop-section">
       <div class="kicker">Area privata</div>
       <h1>Sicurezza</h1>
-      <p class="lead">Telefono come chiave, PC collegati, codici di emergenza e sessioni.</p>
+      <p class="lead">Telefono come chiave, PC collegati, codici di emergenza, sessioni e importazione degli appunti.</p>
     </header>
 
     <section class="card pop-section">
@@ -320,6 +320,20 @@
             <code>delete from auth.mfa_factors where user_id = (select id from auth.users where email = 'TUA_EMAIL');</code></li>
           <li>Al login successivo MRInsight ti chiederà di registrare un nuovo fattore.</li>
         </ol>
+      </div>
+    </section>
+
+    <section class="card pop-section">
+      <div class="card-head"><span class="card-num">06</span><h2 class="card-title">Importa appunti</h2></div>
+      <div class="card-body">
+        <p class="hint senza-margine">Carica un file di appunti MRInsight (.json). Gli esami già presenti, con stessa zona e titolo, ricevono solo le pagine che mancano: nulla viene sovrascritto.</p>
+        <input type="file" id="fileImporta" accept=".json,application/json" hidden>
+        <div class="action-row">
+          <button class="btn-secondary" type="button" id="btnScegliImporta">Scegli il file…</button>
+          <button class="btn-primary" type="button" id="btnImporta" hidden>Importa</button>
+        </div>
+        <div class="avviso" id="msgImporta" hidden></div>
+        <ul class="import-riepilogo" id="riepilogoImporta"></ul>
       </div>
     </section>
   </section>

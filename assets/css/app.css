@@ -262,3 +262,8 @@ input.codice.errore{animation:scuoti .4s ease; border-color:var(--fail);}
 .qr-stato.fail{color:var(--fail);}
 .fields-colonna{display:flex; flex-direction:column; gap:12px;}
 .codice-grande{margin:4px 0; text-align:center; font-family:var(--mono); font-size:56px; font-weight:500; letter-spacing:.18em; color:var(--accent);}
+
+/* ── importazione ── */
+.import-riepilogo{margin:10px 0 0; padding-left:1.1rem; font-size:12.5px; color:var(--text);}
+.import-riepilogo:empty{display:none;}
+.import-riepilogo li + li{margin-top:3px;}

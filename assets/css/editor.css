@@ -137,3 +137,16 @@
 @media (prefers-reduced-motion: reduce){
   .esame-layout, .editor-menu{animation:none !important;}
 }
+
+/* blocco fonte (titolo + link) */
+.tipo-fonte{margin:4px 0;}
+.tipo-fonte .blocco-corpo{flex-wrap:wrap; align-items:center; padding:7px 10px; border:1px solid var(--border); border-radius:10px; background:var(--surface);}
+.tipo-fonte .blocco-icona{color:var(--sky); padding-top:0;}
+.tipo-fonte .blocco-testo{font-weight:500; min-width:180px;}
+.fonte-url{flex:1 1 220px; min-width:0; height:28px; padding:3px 8px !important; font-family:var(--mono); font-size:11.5px !important; color:var(--muted);
+  border:1px solid transparent !important; background:transparent !important; border-radius:6px;}
+.fonte-url:hover, .fonte-url:focus{border-color:var(--border2) !important; background:#fff !important;}
+.fonte-apri{flex:none; padding:3px 10px; border-radius:999px; font-size:11.5px; font-weight:500; text-decoration:none; color:var(--accent); background:var(--accent-bg); border:1px solid var(--accent-line);}
+.fonte-apri:hover{background:var(--accent); color:#fff;}
+.fonte-apri.disattivo{opacity:.4; pointer-events:none;}
+.tipo-fonte .blocco-lato{top:8px;}

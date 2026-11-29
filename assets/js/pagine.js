@@ -32,9 +32,9 @@ export async function leggiPagina(id) {
   return esito(await sb.from('pages').select('id, parent_id, title, content, updated_at').eq('id', id).maybeSingle());
 }
 
-export async function creaPagina({ examId, parentId = null, title = 'Senza titolo', sort = 0 }) {
+export async function creaPagina({ examId, parentId = null, title = 'Senza titolo', sort = 0, content = null }) {
   return esito(await sb.from('pages')
-    .insert({ exam_id: examId, parent_id: parentId, title, sort, kind: 'appunti', content: CONTENUTO_VUOTO() })
+    .insert({ exam_id: examId, parent_id: parentId, title, sort, kind: 'appunti', content: content || CONTENUTO_VUOTO() })
     .select('id, parent_id, title, sort, updated_at')
     .single());
 }

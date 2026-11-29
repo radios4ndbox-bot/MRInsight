@@ -6,6 +6,7 @@ import * as inattivita from './inattivita.js';
 import { inserisciLogo, ICONE, copiaTesto } from './ui.js';
 import { apriProgress, salvaInSospeso } from './progress.js';
 import * as chiave from './chiave.js';
+import * as importazione from './importa.js';
 
 const $ = (id) => document.getElementById(id);
 const ROTTE_PRIVATE = ['progress', 'reports', 'sicurezza'];
@@ -316,6 +317,49 @@ async function suRotta() {
   if (rotta === 'sicurezza') await Promise.all([caricaStato(), caricaFattori(), caricaChiavi(), caricaPc()]);
 }
 
+// ───────────────────────── importazione degli appunti ─────────────────────────
+
+let datiImport = null;
+
+async function suFileImporta() {
+  const file = $('fileImporta').files[0];
+  $('fileImporta').value = '';
+  datiImport = null;
+  $('btnImporta').hidden = true;
+  $('riepilogoImporta').replaceChildren();
+  messaggio('msgImporta', '');
+  try {
+    datiImport = await importazione.leggiFile(file);
+    $('riepilogoImporta').replaceChildren(...datiImport.esami.map((e) => {
+      const li = document.createElement('li');
+      const n = e.pagine.length;
+      li.textContent = `${e.titolo} · ${e.nomeZona} · ${n} ${n === 1 ? 'pagina' : 'pagine'} principali`;
+      return li;
+    }));
+    messaggio('msgImporta', `${file.name}: ${datiImport.esami.length} ${datiImport.esami.length === 1 ? 'esame' : 'esami'}, ${datiImport.pagine} pagine in tutto. Controlla e premi «Importa».`);
+    $('btnImporta').hidden = false;
+  } catch (e) {
+    messaggio('msgImporta', e.message, 'fail');
+  }
+}
+
+async function suImporta() {
+  if (!datiImport) return;
+  const btn = $('btnImporta');
+  occupato(btn, true);
+  try {
+    const r = await importazione.importa(datiImport, (t) => messaggio('msgImporta', `Importazione: ${t}`));
+    messaggio('msgImporta', `Fatto: ${r.esamiNuovi} esami nuovi, ${r.esamiEsistenti} già presenti, ${r.pagine} pagine aggiunte${r.saltate ? `, ${r.saltate} saltate perché già presenti` : ''}. Le trovi in MRI progress.`, 'ok');
+    toast('Appunti importati');
+    datiImport = null;
+    btn.hidden = true;
+  } catch (e) {
+    messaggio('msgImporta', `Importazione interrotta: ${messaggioErrore(e)}. Le pagine già scritte restano; rilanciando, quelle presenti vengono saltate.`, 'fail');
+  } finally {
+    occupato(btn, false);
+  }
+}
+
 // ───────────────────────── telefono come chiave e PC collegati ─────────────────────────
 
 const ICONA_PC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M8 20h8M12 16v4"/></svg>';
@@ -594,6 +638,9 @@ function collega() {
   $('btnAltriMetodi').addEventListener('click', () => mostraPannelloLogin('password'));
   $('btnTornaQr').addEventListener('click', () => mostraPannelloLogin('qr'));
   $('btnRegistraChiave').addEventListener('click', suRegistraChiave);
+  $('btnScegliImporta').addEventListener('click', () => $('fileImporta').click());
+  $('fileImporta').addEventListener('change', suFileImporta);
+  $('btnImporta').addEventListener('click', suImporta);
   $('btnApprova').addEventListener('click', () => suDecisione(true));
   $('lnkHubApprova').addEventListener('click', (e) => {
     e.preventDefault();

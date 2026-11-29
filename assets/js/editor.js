@@ -14,9 +14,10 @@ export const TIPI = {
   pitfall: { nome: 'Pitfall', descr: 'Trappola da ricordare', md: '!' },
   nota: { nome: 'Nota', descr: 'Riquadro informativo', md: '>' },
   tabella: { nome: 'Tabella', descr: 'Righe e colonne', md: '' },
+  fonte: { nome: 'Fonte', descr: 'Titolo e link a un articolo', md: '' },
   separatore: { nome: 'Separatore', descr: 'Linea orizzontale', md: '---' },
 };
-const TESTUALI = new Set(['testo', 'titolo', 'sottotitolo', 'puntato', 'numerato', 'check', 'pitfall', 'nota']);
+const TESTUALI = new Set(['testo', 'titolo', 'sottotitolo', 'puntato', 'numerato', 'check', 'pitfall', 'nota', 'fonte']);
 const CONTINUANO = new Set(['puntato', 'numerato', 'check']); // Invio crea un'altra voce dello stesso tipo
 const MD = Object.fromEntries(Object.entries(TIPI).filter(([, t]) => t.md).map(([k, t]) => [t.md, k]));
 MD['*'] = 'puntato';
@@ -26,7 +27,18 @@ const ICONE = {
   piu: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
   pitfall: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9.5 17h-19z"/><path d="M12 10v4M12 17.5v.5"/></svg>',
   nota: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>',
+  fonte: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>',
 };
+
+/** Solo indirizzi https: niente javascript:, data: o simili. */
+export function urlSicuro(u) {
+  try {
+    const x = new URL(String(u || '').trim());
+    return x.protocol === 'https:' ? x.href : '';
+  } catch (_) {
+    return '';
+  }
+}
 
 const nuovoId = () => crypto.randomUUID().replace(/-/g, '').slice(0, 10);
 
@@ -180,14 +192,30 @@ export function creaEditor(radice, { contenuto, onCambio = () => {} } = {}) {
         el.classList.toggle('fatto', !!b.fatto);
         corpo.appendChild(c);
       }
-      if (tipo === 'pitfall' || tipo === 'nota') {
+      if (tipo === 'pitfall' || tipo === 'nota' || tipo === 'fonte') {
         const i = document.createElement('span');
         i.className = 'blocco-icona';
         i.innerHTML = ICONE[tipo];
         corpo.appendChild(i);
       }
       const ph = tipo === 'testo' ? 'Scrivi, oppure «/» per scegliere un blocco' : TIPI[tipo].nome;
-      corpo.appendChild(campoTesto(b.html || '', ph));
+      corpo.appendChild(campoTesto(b.html || '', tipo === 'fonte' ? 'Titolo della fonte' : ph));
+      if (tipo === 'fonte') {
+        const url = document.createElement('input');
+        url.type = 'url';
+        url.className = 'fonte-url';
+        url.placeholder = 'https://…';
+        url.value = urlSicuro(b.url);
+        url.spellcheck = false;
+        url.setAttribute('aria-label', 'Indirizzo della fonte');
+        const apri = document.createElement('a');
+        apri.className = 'fonte-apri';
+        apri.target = '_blank';
+        apri.rel = 'noopener noreferrer';
+        apri.textContent = 'Apri ↗';
+        aggiornaLink(apri, url.value);
+        corpo.append(url, apri);
+      }
     } else if (tipo === 'tabella') {
       const righe = Array.isArray(b.righe) && b.righe.length ? b.righe : [['', '', ''], ['', '', ''], ['', '', '']];
       corpo.appendChild(costruisciTabella(righe));
@@ -199,6 +227,12 @@ export function creaEditor(radice, { contenuto, onCambio = () => {} } = {}) {
     return el;
   }
 
+  function aggiornaLink(a, valore) {
+    const u = urlSicuro(valore);
+    if (u) a.href = u; else a.removeAttribute('href');
+    a.classList.toggle('disattivo', !u);
+  }
+
   const blocchi = () => [...lista.children];
   const testoDi = (el) => el && el.querySelector(':scope > .blocco-corpo > .blocco-testo');
   const bloccoDi = (nodo) => nodo && nodo.closest && nodo.closest('.blocco');
@@ -208,6 +242,7 @@ export function creaEditor(radice, { contenuto, onCambio = () => {} } = {}) {
     const b = { id: el.dataset.id, type: tipo };
     if (TESTUALI.has(tipo)) b.html = pulisci(testoDi(el).innerHTML);
     if (tipo === 'check') b.fatto = el.querySelector('.blocco-spunta').checked;
+    if (tipo === 'fonte') b.url = urlSicuro(el.querySelector('.fonte-url').value);
     if (tipo === 'tabella') b.righe = [...el.querySelectorAll('tr')].map((tr) => [...tr.children].map((td) => pulisci(td.innerHTML)));
     return b;
   }
@@ -318,6 +353,11 @@ export function creaEditor(radice, { contenuto, onCambio = () => {} } = {}) {
 
   // ───── input: menu «/» e scorciatoie Markdown ─────
   lista.addEventListener('input', (e) => {
+    if (e.target.classList && e.target.classList.contains('fonte-url')) {
+      aggiornaLink(bloccoDi(e.target).querySelector('.fonte-apri'), e.target.value);
+      cambiato();
+      return;
+    }
     const t = e.target.closest('.blocco-testo, .cella');
     if (!t) return;
     if (t.classList.contains('blocco-testo')) {
