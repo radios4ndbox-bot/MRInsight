@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-HjktSOUNBVJNHFotI80bbN8c9VMCRT0q66IrlIorNZ4='; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.supabase.co; connect-src 'self' https://*.supabase.co wss://*.supabase.co; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-OIbnCttDk+YC7JkwcBFxGJ4SNathE1+1n3n8AdErFB8='; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.supabase.co; connect-src 'self' https://*.supabase.co wss://*.supabase.co; frame-src https://radios4ndbox-bot.github.io; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
 <title>MRInsight · by StructuRad</title>
@@ -210,6 +210,10 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
         </div>
         <div class="distretto-colonna">
+          <aside class="card pop-section" id="cardStrumentiDistretto" hidden>
+            <div class="card-head"><span class="card-num">↗</span><h2 class="card-title">Strumenti</h2></div>
+            <div class="card-body"><div class="strumenti-elenco" id="listaStrumentiDistretto"></div></div>
+          </aside>
           <aside class="card pop-section dagli-appunti" id="cardAppuntiStruttura" hidden>
             <div class="card-head"><span class="card-num">✦</span><h2 class="card-title" id="titoloAppuntiStruttura">Dagli appunti</h2><span class="spacer"></span><span class="badge" id="badgeAppuntiStruttura">—</span></div>
             <div class="card-body"><ul class="appunti-risultati" id="listaAppuntiStruttura"></ul></div>
@@ -280,6 +284,7 @@
       <aside class="esame-lato">
         <div class="kicker esame-kicker">MRI reports</div>
         <div class="esame-nome referti-titolo-lato">Pre-referti</div>
+        <div class="referti-strumenti" id="elencoStrumenti" role="navigation" aria-label="Strumenti"></div>
         <div class="albero" id="elencoReferti" role="navigation" aria-label="Pre-referti per esame"></div>
         <p class="hint" id="refertiVuoti" hidden>Nessun esame ancora: creali in MRI progress, dentro la sezione del distretto.</p>
       </aside>
@@ -288,6 +293,21 @@
         <div class="pagina-vuota" id="refertoVuoto">
           <h2>Scegli un pre-referto</h2>
           <p class="lead">A sinistra trovi gli esami divisi per distretto. Apri un pre-referto per compilarlo, oppure crea un modello nuovo con «+» accanto all'esame.</p>
+        </div>
+
+        <div class="strumento-aperto" id="strumentoAperto" hidden>
+          <div class="pagina-barra">
+            <div class="briciole" id="bricioleStrumento" role="navigation" aria-label="Percorso"></div>
+            <span class="spacer"></span>
+            <a class="btn" id="lnkStrumentoNuova" target="_blank" rel="noopener noreferrer">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>
+              Apri in una nuova scheda</a>
+          </div>
+          <h1 class="pagina-titolo strumento-titolo" id="titoloStrumento"></h1>
+          <p class="hint strumento-descr" id="descrStrumento"></p>
+          <div class="strumento-cornice"><iframe id="corniceStrumento" title="Strumento esterno"
+            sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-downloads allow-modals"
+            allow="clipboard-write; fullscreen" referrerpolicy="no-referrer" loading="lazy"></iframe></div>
         </div>
 
         <div id="refertoAperto" hidden>
@@ -475,35 +495,35 @@
 <script type="importmap">
 {
   "imports": {
-    "./assets/js/app.js": "./assets/js/app.js?v=0.9.4",
-    "./assets/js/auth.js": "./assets/js/auth.js?v=0.9.4",
-    "./assets/js/chiave.js": "./assets/js/chiave.js?v=0.9.4",
-    "./assets/js/config.js": "./assets/js/config.js?v=0.9.4",
-    "./assets/js/configuratore3d.js": "./assets/js/configuratore3d.js?v=0.9.4",
-    "./assets/js/corpo3d.js": "./assets/js/corpo3d.js?v=0.9.4",
-    "./assets/js/diagnostica.js": "./assets/js/diagnostica.js?v=0.9.4",
-    "./assets/js/distretto3d.js": "./assets/js/distretto3d.js?v=0.9.4",
-    "./assets/js/editor.js": "./assets/js/editor.js?v=0.9.4",
-    "./assets/js/esame.js": "./assets/js/esame.js?v=0.9.4",
-    "./assets/js/importa.js": "./assets/js/importa.js?v=0.9.4",
-    "./assets/js/inattivita.js": "./assets/js/inattivita.js?v=0.9.4",
-    "./assets/js/media.js": "./assets/js/media.js?v=0.9.4",
-    "./assets/js/nomodule.js": "./assets/js/nomodule.js?v=0.9.4",
-    "./assets/js/pagine.js": "./assets/js/pagine.js?v=0.9.4",
-    "./assets/js/progress.js": "./assets/js/progress.js?v=0.9.4",
-    "./assets/js/prova3d.js": "./assets/js/prova3d.js?v=0.9.4",
-    "./assets/js/referti.js": "./assets/js/referti.js?v=0.9.4",
-    "./assets/js/referto-modello.js": "./assets/js/referto-modello.js?v=0.9.4",
-    "./assets/js/render3d.js": "./assets/js/render3d.js?v=0.9.4",
-    "./assets/js/sb.js": "./assets/js/sb.js?v=0.9.4",
-    "./assets/js/scena3d.js": "./assets/js/scena3d.js?v=0.9.4",
-    "./assets/js/ui.js": "./assets/js/ui.js?v=0.9.4",
-    "./assets/js/zone.js": "./assets/js/zone.js?v=0.9.4"
+    "./assets/js/app.js": "./assets/js/app.js?v=0.9.5",
+    "./assets/js/auth.js": "./assets/js/auth.js?v=0.9.5",
+    "./assets/js/chiave.js": "./assets/js/chiave.js?v=0.9.5",
+    "./assets/js/config.js": "./assets/js/config.js?v=0.9.5",
+    "./assets/js/configuratore3d.js": "./assets/js/configuratore3d.js?v=0.9.5",
+    "./assets/js/corpo3d.js": "./assets/js/corpo3d.js?v=0.9.5",
+    "./assets/js/diagnostica.js": "./assets/js/diagnostica.js?v=0.9.5",
+    "./assets/js/distretto3d.js": "./assets/js/distretto3d.js?v=0.9.5",
+    "./assets/js/editor.js": "./assets/js/editor.js?v=0.9.5",
+    "./assets/js/esame.js": "./assets/js/esame.js?v=0.9.5",
+    "./assets/js/importa.js": "./assets/js/importa.js?v=0.9.5",
+    "./assets/js/inattivita.js": "./assets/js/inattivita.js?v=0.9.5",
+    "./assets/js/media.js": "./assets/js/media.js?v=0.9.5",
+    "./assets/js/nomodule.js": "./assets/js/nomodule.js?v=0.9.5",
+    "./assets/js/pagine.js": "./assets/js/pagine.js?v=0.9.5",
+    "./assets/js/progress.js": "./assets/js/progress.js?v=0.9.5",
+    "./assets/js/prova3d.js": "./assets/js/prova3d.js?v=0.9.5",
+    "./assets/js/referti.js": "./assets/js/referti.js?v=0.9.5",
+    "./assets/js/referto-modello.js": "./assets/js/referto-modello.js?v=0.9.5",
+    "./assets/js/render3d.js": "./assets/js/render3d.js?v=0.9.5",
+    "./assets/js/sb.js": "./assets/js/sb.js?v=0.9.5",
+    "./assets/js/scena3d.js": "./assets/js/scena3d.js?v=0.9.5",
+    "./assets/js/ui.js": "./assets/js/ui.js?v=0.9.5",
+    "./assets/js/zone.js": "./assets/js/zone.js?v=0.9.5"
   }
 }
 </script>
 <script src="vendor/supabase-js-2.119.2.umd.js"></script>
 <script src="vendor/qrcode-generator-1.4.4.js"></script>
-<script type="module" src="assets/js/app.js?v=0.9.4"></script>
+<script type="module" src="assets/js/app.js?v=0.9.5"></script>
 </body>
 </html>

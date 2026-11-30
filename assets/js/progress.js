@@ -9,6 +9,7 @@
 import { sb, messaggioErrore } from './sb.js';
 import { ZONE, zonaDa } from './zone.js';
 import { apriEsame, salvaInSospeso } from './esame.js';
+import { STRUMENTI } from './config.js';
 
 export { salvaInSospeso };
 
@@ -371,6 +372,17 @@ function evidenziaVoce(id) {
 async function mostraDistretto(id) {
   const z = zonaDa(id);
   $('titoloDistretto').textContent = z.nome;
+  const strumenti = STRUMENTI.filter((s) => s.zona === id);
+  $('cardStrumentiDistretto').hidden = !strumenti.length;
+  $('listaStrumentiDistretto').replaceChildren(...strumenti.map((s) => {
+    const a = document.createElement('a');
+    a.className = 'strumento-link';
+    a.href = `#/reports/strumento/${s.id}`;
+    const n = document.createElement('span'); n.className = 'strumento-link-nome'; n.textContent = s.nome;
+    const d = document.createElement('span'); d.className = 'strumento-link-descr'; d.textContent = s.descr;
+    a.append(n, d);
+    return a;
+  }));
   elencoDistretto.carica(id);
   if (distretto.zona === id) return;
   distretto.zona = id;

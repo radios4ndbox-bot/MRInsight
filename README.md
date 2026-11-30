@@ -88,6 +88,10 @@ Come funziona:
 - in **Sicurezza** vedi i PC collegati (con «Chiudi») e le chiavi (con «Revoca»); una chiave revocata non approva più e non legge più i dati;
 - email, password e TOTP restano come metodo di emergenza («Altri metodi») e servono per registrare un nuovo telefono.
 
+### Strumenti esterni
+
+In **MRI reports → Strumenti** (e nella sezione del distretto Pelvi) c'è **RM retto · ESGAR**, il tool `Tool-beta-RM-Rectal`, aperto in un riquadro dentro MRInsight con «Apri in una nuova scheda». L'elenco è in `assets/js/config.js` (`STRUMENTI`); ogni indirizzo va anche nella CSP di `index.html` (`frame-src`). Quando il tool avrà un indirizzo su structurad.it basta aggiornare quei due punti.
+
 ### Immagini negli appunti
 
 - **Vista 3D**: immagine generata nel browser dal modello del distretto (1800 px), con le strutture scelte evidenziate e la legenda. «Configura vista» apre il modello per scegliere angolo e strutture.

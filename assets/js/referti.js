@@ -6,6 +6,8 @@
 import { messaggioErrore } from './sb.js';
 import { ZONE, zonaDa } from './zone.js';
 import { copiaTesto } from './ui.js';
+import { STRUMENTI } from './config.js';
+import * as inattivita from './inattivita.js';
 import * as db from './pagine.js';
 import { TIPI_CAMPO, bloccoVuoto, normalizza, valoriIniziali, componi } from './referto-modello.js';
 
@@ -36,6 +38,7 @@ const st = {
 };
 
 const idDaHash = () => (location.hash.match(/^#\/reports\/([0-9a-f-]{36})$/) || [])[1] || null;
+const strumentoDaHash = () => (location.hash.match(/^#\/reports\/strumento\/([a-z0-9-]+)$/) || [])[1] || null;
 const vai = (id) => { const h = id ? `#/reports/${id}` : '#/reports'; if (location.hash !== h) location.hash = h; };
 const ora = () => new Date().toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
 function stato(testo, tipo = '') { const el = $('statoReferto'); el.textContent = testo; el.className = `stato-salvataggio ${tipo}`.trim(); }
@@ -84,6 +87,58 @@ export async function salvaRefertoInSospeso() { return st.sporco ? salva() : tru
 window.addEventListener('beforeunload', (e) => { if (st.sporco) { salva(); e.preventDefault(); e.returnValue = ''; } });
 
 // ───────────────────────── elenco a sinistra ─────────────────────────
+
+// ───────────────────────── strumenti esterni (es. RM retto · ESGAR) ─────────────────────────
+
+let strumentoAperto = null;
+let timerAttivitaStrumento = null;
+
+function disegnaStrumenti() {
+  const box = $('elencoStrumenti');
+  if (!STRUMENTI.length) { box.replaceChildren(); return; }
+  const titolo = el('div', 'referti-zona-nome', 'Strumenti');
+  box.replaceChildren(titolo, ...STRUMENTI.map((s) => {
+    const a = el('a', `albero-voce referti-voce strumento-voce${strumentoAperto === s.id ? ' attiva' : ''}`);
+    a.href = `#/reports/strumento/${s.id}`;
+    a.innerHTML = '<span class="albero-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></span>';
+    a.appendChild(el('span', 'albero-titolo', s.nome));
+    return a;
+  }));
+}
+
+function chiudiStrumento() {
+  strumentoAperto = null;
+  clearInterval(timerAttivitaStrumento);
+  $('strumentoAperto').hidden = true;
+}
+
+function mostraStrumento(id) {
+  const s = STRUMENTI.find((x) => x.id === id);
+  if (!s) { vai(null); return; }
+  $('refertoVuoto').hidden = true;
+  $('refertoAperto').hidden = true;
+  $('strumentoAperto').hidden = false;
+  $('titoloStrumento').textContent = s.nome;
+  $('descrStrumento').textContent = s.descr;
+  $('lnkStrumentoNuova').href = s.url;
+  const box = $('bricioleStrumento');
+  box.replaceChildren();
+  const z = zonaDa(s.zona);
+  [['MRI reports', '#/reports'], ...(z ? [[z.nome, `#/progress/${z.id}/distretto`]] : []), [s.nome, null]].forEach(([t, h], i) => {
+    if (i) box.appendChild(el('span', 'briciole-sep', '/'));
+    if (h) { const a = el('a', '', t); a.href = h; box.appendChild(a); } else box.appendChild(el('span', '', t));
+  });
+  const cornice = $('corniceStrumento');
+  if (strumentoAperto !== id) cornice.src = s.url;
+  strumentoAperto = id;
+  // il lavoro dentro il riquadro non arriva alla pagina: finché il riquadro ha il fuoco conta come attività
+  clearInterval(timerAttivitaStrumento);
+  timerAttivitaStrumento = setInterval(() => {
+    if (document.activeElement === cornice && document.visibilityState === 'visible') inattivita.registraAttivita();
+  }, 10000);
+  disegnaStrumenti();
+  disegnaElenco();
+}
 
 function disegnaElenco() {
   const box = $('elencoReferti');
@@ -450,12 +505,23 @@ function prepara() {
 export async function apriReports({ toast }) {
   st.avvisa = toast;
   if (!st.preparato) prepara();
+  disegnaStrumenti();
+  const idStrumento = strumentoDaHash();
+  if (idStrumento) {
+    await salvaRefertoInSospeso();
+    st.aperto = null;
+    mostraStrumento(idStrumento);
+    caricaElenco().then(disegnaElenco).catch(() => {});
+    return;
+  }
+  chiudiStrumento();
   try {
     await caricaElenco();
   } catch (e) {
     toast(messaggioErrore(e), 'fail');
     return;
   }
+  disegnaStrumenti();
   const id = idDaHash();
   if (id) { await apri(id); return; }
   await salvaRefertoInSospeso();
