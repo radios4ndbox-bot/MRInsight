@@ -20,8 +20,10 @@ export function stileVista(evidenzia) {
   return (m, base) => {
     const i = ids.indexOf(m.id);
     if (i >= 0) return { colore: PALETTE[i % PALETTE.length], rim: 0.35, trasparente: false, alpha: 1 };
-    if (!ids.length || base.trasparente) return {};
-    return { colore: mescola(base.colore, GRIGIO, 0.72), rim: 0.12 };
+    if (!ids.length) return {};
+    // ossa: riferimento opaco ma attenuato; parti molli non evidenziate: velo trasparente, così non coprono vasi e strutture profonde
+    if (m.ruolo === 'osso') return { colore: mescola(base.colore, GRIGIO, 0.5), rim: 0.12, trasparente: false, alpha: 1 };
+    return { colore: mescola(base.colore, GRIGIO, 0.55), rim: 0.5, trasparente: true, alpha: m.ruolo === 'contesto' ? 0.08 : 0.13, ordine: 0 };
   };
 }
 

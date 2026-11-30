@@ -6,6 +6,7 @@ import { creaScena } from './scena3d.js';
 export const CATEGORIE = {
   osso: { nome: 'Ossa', colore: [0.93, 0.90, 0.82] },
   muscolo: { nome: 'Muscoli', colore: [0.80, 0.38, 0.35] },
+  superficiale: { nome: 'Muscoli superficiali (semitrasparenti)', colore: [0.84, 0.45, 0.42] },
   tendine: { nome: 'Tendini e dotti', colore: [0.95, 0.89, 0.66] },
   disco: { nome: 'Dischi', colore: [0.55, 0.76, 0.93] },
   organo: { nome: 'Organi', colore: [0.78, 0.47, 0.44] },
@@ -27,7 +28,7 @@ const COLORI_ORGANI = {
 
 // punto di vista iniziale per distretto (lato destro per gli arti: vista antero-laterale)
 const VISTE = {
-  spalla: { yaw: 2.4, pitch: 0.25, distanza: 2.2 },
+  spalla: { yaw: 2.4, pitch: 0.25, distanza: 1.55 },
   'gomito-polso': { yaw: 0.35, pitch: 0.05, distanza: 2.1 },
   neuro: { yaw: -0.6, pitch: 0.12, distanza: 2.0 },
   rachide: { yaw: 1.3, pitch: 0.02, distanza: 1.9 },
@@ -50,9 +51,12 @@ export async function montaDistretto3D(contenitore, zona, { onPassaggio = () => 
   const scena = await creaScena(contenitore, url, {
     interattivo: true,
     vista: vista || VISTE[zona] || { yaw: 0.4, pitch: 0.1, distanza: 2.1 },
-    stile: (p) => (p.ruolo === 'contesto'
-      ? { colore: coloreParte(p), alpha: 0.16, rim: 0.7, trasparente: true, selezionabile: true, ordine: 0 }
-      : { colore: coloreParte(p), rim: 0.18, coloreSelezione: [0.18, 0.49, 0.88] }),
+    stile: (p) => {
+      if (p.ruolo === 'contesto') return { colore: coloreParte(p), alpha: 0.16, rim: 0.7, trasparente: true, selezionabile: true, ordine: 0 };
+      // strato superficiale: si vede attraverso, ma resta selezionabile
+      if (p.ruolo === 'superficiale') return { colore: coloreParte(p), alpha: 0.26, rim: 0.55, trasparente: true, selezionabile: true, ordine: 1 };
+      return { colore: coloreParte(p), rim: 0.18, coloreSelezione: [0.18, 0.49, 0.88] };
+    },
     onPassaggio,
     onClic,
   });

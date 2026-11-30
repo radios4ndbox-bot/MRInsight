@@ -38,22 +38,74 @@ function trova(criteri) {
 const D = 'right';
 const DISTRETTI = {
   spalla: {
-    budget: 90000,
-    ritaglio: { ancore: [`${D} scapula`, `${D} clavicle`], margine: [70, 90, 110] },
+    // modello dettagliato: tutte le strutture BodyParts3D della regione (BodyParts3D non ha nervi periferici,
+    // legamenti della spalla né tendini separati dai muscoli)
+    budget: 190000,
+    ritaglio: { ancore: [`${D} scapula`, `${D} clavicle`], margine: [70, 90, 120] },
     voci: [
+      // ossa
       ['scapola', 'Scapola', 'osso', [`${D} scapula`]],
       ['clavicola', 'Clavicola', 'osso', [`${D} clavicle`]],
       ['omero', 'Omero', 'osso', [`${D} humerus`]],
+      ['coste', 'Prime coste', 'contesto', [`${D} first rib`, `${D} second rib`, `${D} third rib`]],
+      // cuffia dei rotatori
       ['sovraspinato', 'Sovraspinato', 'muscolo', [`${D} supraspinatus`]],
       ['sottospinato', 'Sottospinato', 'muscolo', [`${D} infraspinatus muscle`]],
       ['piccolo-rotondo', 'Piccolo rotondo', 'muscolo', [`${D} teres minor`]],
       ['sottoscapolare', 'Sottoscapolare', 'muscolo', [`${D} subscapularis`]],
+      // braccio e cingolo, strato profondo
       ['grande-rotondo', 'Grande rotondo', 'muscolo', [`${D} teres major`]],
       ['bicipite-lungo', 'Capo lungo del bicipite', 'muscolo', [`long head of ${D} biceps brachii`]],
       ['bicipite-breve', 'Capo breve del bicipite', 'muscolo', [`short head of ${D} biceps brachii`]],
       ['coracobrachiale', 'Coracobrachiale', 'muscolo', [`${D} coracobrachialis`]],
+      ['tricipite-lungo', 'Capo lungo del tricipite', 'muscolo', [`long head of ${D} triceps brachii`]],
+      ['tricipite-laterale', 'Capo laterale del tricipite', 'muscolo', [`lateral head of ${D} triceps brachii`]],
+      ['tricipite-mediale', 'Capo mediale del tricipite', 'muscolo', [`medial head of ${D} triceps brachii`]],
+      ['brachiale', 'Brachiale', 'muscolo', [`${D} brachialis`]],
       ['piccolo-pettorale', 'Piccolo pettorale', 'muscolo', [`${D} pectoralis minor`]],
-      ['deltoide', 'Deltoide', 'contesto', [`acromial part of ${D} deltoid`, `clavicular part of ${D} deltoid`, `spinal part of ${D} deltoid`]],
+      ['succlavio', 'Succlavio', 'muscolo', [`${D} subclavius`]],
+      ['dentato-anteriore', 'Dentato anteriore', 'muscolo', [`${D} serratus anterior`]],
+      ['elevatore-scapola', 'Elevatore della scapola', 'muscolo', [`${D} levator scapulae`]],
+      ['romboide-maggiore', 'Romboide maggiore', 'muscolo', [`${D} rhomboid major`]],
+      ['romboide-minore', 'Romboide minore', 'muscolo', [`${D} rhomboid minor`]],
+      ['omoioideo', 'Omoioideo', 'muscolo', [`${D} omohyoid`]],
+      // strato superficiale (semitrasparente)
+      ['deltoide-anteriore', 'Deltoide, fascio anteriore (clavicolare)', 'superficiale', [`clavicular part of ${D} deltoid`]],
+      ['deltoide', 'Deltoide, fascio medio (acromiale)', 'superficiale', [`acromial part of ${D} deltoid`]],
+      ['deltoide-posteriore', 'Deltoide, fascio posteriore (spinale)', 'superficiale', [`spinal part of ${D} deltoid`]],
+      ['grande-pettorale-clavicolare', 'Grande pettorale, fascio clavicolare', 'superficiale', [`clavicular part of ${D} pectoralis major`]],
+      ['grande-pettorale-sternocostale', 'Grande pettorale, fascio sternocostale', 'superficiale', [`sternocostal part of ${D} pectoralis major`]],
+      ['trapezio-discendente', 'Trapezio, fascio discendente', 'superficiale', [`descending part of ${D} trapezius`]],
+      ['trapezio-trasverso', 'Trapezio, fascio trasverso', 'superficiale', [`transverse part of ${D} trapezius`]],
+      ['trapezio-ascendente', 'Trapezio, fascio ascendente', 'superficiale', [`ascending part of ${D} trapezius`]],
+      // arterie
+      ['a-brachiale-profonda', 'Arteria brachiale profonda e rami collaterali', 'vaso-a', [`${D} deep brachial artery`, `radial collateral branch of ${D} deep brachial artery`, `middle collateral branch of ${D} deep brachial artery`]],
+      ['a-circonflessa-anteriore', 'Arteria circonflessa omerale anteriore', 'vaso-a', [`${D} anterior circumflex humeral artery`]],
+      ['a-circonflessa-posteriore', 'Arteria circonflessa omerale posteriore', 'vaso-a', [`${D} posterior circumflex humeral artery`]],
+      ['a-soprascapolare', 'Arteria soprascapolare', 'vaso-a', [`${D} suprascapular artery`]],
+      ['a-circonflessa-scapola', 'Arteria circonflessa della scapola', 'vaso-a', [`${D} circumflex scapular artery`]],
+      ['a-toracodorsale', 'Arteria toracodorsale', 'vaso-a', [`${D} thoracodorsal artery`]],
+      ['a-sottoscapolare', 'Arteria sottoscapolare', 'vaso-a', [`${D} subscapular artery`]],
+      ['a-toracoacromiale', 'Arteria toracoacromiale e rami (acromiale, deltoideo, pettorale)', 'vaso-a', [`${D} thoraco-acromial artery`, `trunk of ${D} thoraco-acromial artery`, `acromial branch of ${D} thoraco-acromial artery`, `deltoid branch of ${D} thoraco-acromial artery`, `pectoral branch of ${D} thoraco-acromial artery`]],
+      ['a-toracica-laterale', 'Arteria toracica laterale', 'vaso-a', [`${D} lateral thoracic artery`]],
+      ['a-scapolare-dorsale', 'Arteria scapolare dorsale', 'vaso-a', [`${D} dorsal scapular artery`]],
+      ['a-cervicale-trasversa', 'Arterie cervicale trasversa e superficiale', 'vaso-a', [`${D} transverse cervical artery`, `${D} superficial cervical artery`]],
+      ['tronco-tireocervicale', 'Tronco tireocervicale', 'vaso-a', [`${D} thyrocervical trunk`]],
+      ['a-brachiale', 'Arteria brachiale', 'vaso-a', [`${D} brachial artery`]],
+      ['a-ascellare', 'Arteria ascellare', 'vaso-a', [`${D} axillary artery`]],
+      ['a-succlavia', 'Arteria succlavia', 'vaso-a', [`${D} subclavian artery`], { soloNome: true }],
+      // vene
+      ['v-cefalica', 'Vena cefalica', 'vaso-v', [`${D} cephalic vein`]],
+      ['v-basilica', 'Vena basilica', 'vaso-v', [`${D} basilic vein`]],
+      ['v-brachiale', 'Vena brachiale', 'vaso-v', [`${D} medial brachial vein`]],
+      ['v-circonflessa-anteriore', 'Vena circonflessa omerale anteriore', 'vaso-v', [`${D} anterior circumflex humeral vein`]],
+      ['v-soprascapolare', 'Vena soprascapolare', 'vaso-v', [`${D} suprascapular vein`]],
+      ['v-sottoscapolare', 'Vena sottoscapolare', 'vaso-v', [`${D} subscapular vein`]],
+      ['v-circonflessa-scapola', 'Vena circonflessa della scapola', 'vaso-v', [`${D} circumflex scapular vein`]],
+      ['v-toracodorsale', 'Vena toracodorsale', 'vaso-v', [`${D} thoracodorsal vein`]],
+      ['v-toracica-laterale', 'Vena toracica laterale', 'vaso-v', [`${D} lateral thoracic vein`]],
+      ['v-ascellare', 'Vena ascellare', 'vaso-v', [`${D} axillary vein`]],
+      ['v-succlavia', 'Vena succlavia', 'vaso-v', [`${D} subclavian vein`]],
     ],
   },
   'gomito-polso': {
@@ -242,6 +294,13 @@ const DISTRETTI = {
   },
 };
 
+/** Nome inglese scritto nell'intestazione del file OBJ (il nome della singola struttura, non del concetto composto). */
+function nomeObj(fj) {
+  const testa = fs.readFileSync(fileObj(fj), 'utf8').slice(0, 2000);
+  const m = testa.match(/# English name : (.*)/);
+  return m ? m[1].trim().toLowerCase() : '';
+}
+
 function leggiObj(fj) {
   const testo = fs.readFileSync(fileObj(fj), 'utf8');
   const v = [], f = [];
@@ -285,8 +344,10 @@ for (const [zona, spec] of Object.entries(DISTRETTI)) {
   }
   const usati = new Set();
   const voci = [];
-  for (const [id, nome, categoria, criteri] of spec.voci) {
-    const fjs = trova(criteri).filter((fj) => !usati.has(fj) && fileObj(fj));
+  for (const [id, nome, categoria, criteri, opz = {}] of spec.voci) {
+    let fjs = trova(criteri).filter((fj) => !usati.has(fj) && fileObj(fj));
+    // soloNome: solo i file della struttura in sé, non i rami compresi nel concetto composto
+    if (opz.soloNome) fjs = fjs.filter((fj) => criteri.includes(nomeObj(fj)));
     fjs.forEach((x) => usati.add(x));
     if (!fjs.length) { console.log(`  ! ${id}: nessun file`); continue; }
     const mesh = fjs.map((fj) => {
