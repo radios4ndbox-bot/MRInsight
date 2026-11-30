@@ -193,7 +193,8 @@ pre.rapporto{
 /* ══════════════ FOOTER ══════════════ */
 .app-footer{
   position:fixed; right:2rem; bottom:.55rem; z-index:80;
-  padding:3px 11px; border-radius:999px;
+  display:flex; flex-direction:column; align-items:flex-end; gap:1px; text-align:right;
+  padding:4px 11px; border-radius:10px;
   background:rgba(241,244,249,.86); backdrop-filter:blur(6px);
   font-size:10px; letter-spacing:.02em; color:#9AA8BC; pointer-events:none;
 }
@@ -216,7 +217,7 @@ pre.rapporto{
   nav{padding:0 1rem;}
   .nav-sub{display:none;}
   .page{padding:1.2rem 1rem 4rem;}
-  .app-footer{position:static; display:block; width:max-content; margin:0 auto 1.2rem; background:none;}
+  .app-footer{position:static; width:auto; margin:0 auto 1.2rem; align-items:center; text-align:center; background:none;}
 }
 @media (prefers-reduced-motion: reduce){
   .pop-section, .check, .check .ico{animation:none !important; opacity:1; transform:none;}
@@ -226,5 +227,5 @@ pre.rapporto{
 /* prova di disegno 3D (diagnostica) */
 .prova-3d{margin-top:10px; display:flex; justify-content:center;}
 .prova-3d canvas{width:240px; height:160px; border-radius:10px; border:1px solid var(--border); background:var(--surface2);}
-.app-footer a{color:inherit; text-decoration:none; border-bottom:1px dotted currentColor;}
+.app-footer a{color:inherit; text-decoration:none; border-bottom:1px dotted currentColor; pointer-events:auto;}
 .app-footer a:hover{color:var(--accent);}
