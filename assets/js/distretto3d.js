@@ -2,6 +2,7 @@
 // Modelli: assets/models/distretti/<zona>.bin, ricavati da BodyParts3D (© DBCLS, CC BY 4.0).
 
 import { creaScena } from './scena3d.js';
+import { APP } from './config.js';
 
 export const CATEGORIE = {
   osso: { nome: 'Ossa', colore: [0.93, 0.90, 0.82] },
@@ -47,7 +48,7 @@ export function coloreParte(p) {
 }
 
 export async function montaDistretto3D(contenitore, zona, { onPassaggio = () => {}, onClic = () => {}, vista = null } = {}) {
-  const url = new URL(`../models/distretti/${zona}.bin`, import.meta.url);
+  const url = new URL(`../models/distretti/${zona}.bin?v=${encodeURIComponent(APP.versione)}`, import.meta.url);
   const scena = await creaScena(contenitore, url, {
     interattivo: true,
     vista: vista || VISTE[zona] || { yaw: 0.4, pitch: 0.1, distanza: 2.1 },

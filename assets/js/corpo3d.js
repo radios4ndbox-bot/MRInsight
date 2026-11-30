@@ -4,8 +4,9 @@
 // montaCorpo3D(contenitore, { onZona, onPassaggio }) → { seleziona, evidenzia, reimposta, distruggi, zone }
 
 import { creaScena } from './scena3d.js';
+import { APP } from './config.js';
 
-const URL_MODELLO = new URL('../models/corpo.bin', import.meta.url);
+const URL_MODELLO = new URL(`../models/corpo.bin?v=${encodeURIComponent(APP.versione)}`, import.meta.url);
 
 const STILE = {
   pelle: { colore: [0.18, 0.49, 0.88], alpha: 0.05, rim: 0.8, trasparente: true, selezionabile: false, ordine: 0 },
