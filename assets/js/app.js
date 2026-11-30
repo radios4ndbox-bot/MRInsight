@@ -699,22 +699,42 @@ async function controllaVersione() {
   }
 }
 
-/** Sfondo della pagina di accesso: colonne di «STRUCTURAD» a filo sottile che scorrono in direzioni opposte. */
+/**
+ * Sfondo della pagina di accesso: colonne di «STRUCTURAD» in SVG.
+ * Ogni lettera è solo contorno: un tratto sottile la percorre disegnandola, poi la cancella;
+ * l'effetto scende lungo la colonna lettera dopo lettera, con opacità alternate.
+ * Le colonne pari scorrono verso il basso con la parola dritta, le dispari verso l'alto con la parola rovesciata.
+ */
 function montaSfondoFirma() {
+  const NS = 'http://www.w3.org/2000/svg';
   const PAROLA = 'STRUCTURAD';
   const INVERSA = [...PAROLA].reverse().join('');
+  const PASSO = 118; // altezza di una lettera nel viewBox
+  const RIPETIZIONI = 3; // parole per copia
+  const svgColonna = (parola) => {
+    const lettere = Array(RIPETIZIONI).fill(parola).join('');
+    const svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('viewBox', `0 0 100 ${lettere.length * PASSO}`);
+    svg.setAttribute('class', 'firma-svg');
+    svg.setAttribute('aria-hidden', 'true');
+    [...lettere].forEach((c, k) => {
+      const t = document.createElementNS(NS, 'text');
+      t.setAttribute('x', '50');
+      t.setAttribute('y', String((k + 1) * PASSO - 24));
+      t.setAttribute('text-anchor', 'middle');
+      t.setAttribute('class', `firma-lettera onda-${k % 10}`);
+      t.textContent = c;
+      svg.appendChild(t);
+    });
+    return svg;
+  };
   document.querySelectorAll('[data-sfondo-firma]').forEach((box) => {
     const colonne = [];
-    for (let i = 0; i < 9; i++) {
+    for (let i = 0; i < 7; i++) {
       const col = document.createElement('div');
-      col.className = `firma-colonna ${i % 2 ? 'sale' : 'scende'} velocita-${i % 3}`;
+      col.className = `firma-colonna ${i % 2 ? 'sale' : 'scende'} velocita-${i % 3} sfasata-${i % 4}`;
       // due copie identiche una sotto l'altra: lo scorrimento del 50% torna al punto di partenza senza salti
-      const testo = Array(4).fill(i % 2 ? INVERSA : PAROLA).join('');
-      for (let k = 0; k < 2; k++) {
-        const s = document.createElement('span');
-        s.textContent = testo;
-        col.appendChild(s);
-      }
+      col.append(svgColonna(i % 2 ? INVERSA : PAROLA), svgColonna(i % 2 ? INVERSA : PAROLA));
       colonne.push(col);
     }
     box.replaceChildren(...colonne);

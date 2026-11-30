@@ -300,21 +300,41 @@ input.codice.errore{animation:scuoti .4s ease; border-color:var(--fail);}
 .appunti-frammento{font-size:12.5px; line-height:1.5; color:var(--text);}
 .appunti-frammento mark{background:#FFF0B8; padding:0 2px; border-radius:2px; color:inherit;}
 
-/* ── sfondo della pagina di accesso: STRUCTURAD verticale a filo sottile ── */
-.sfondo-firma{position:absolute; inset:0; z-index:-1; display:flex; justify-content:space-between; padding:0 3vw;
+/* ── sfondo della pagina di accesso: STRUCTURAD verticale, tratto che percorre le lettere ── */
+.sfondo-firma{position:absolute; inset:0; z-index:-1; display:flex; justify-content:space-between; padding:0 2vw;
   overflow:hidden; pointer-events:none; user-select:none;
-  -webkit-mask-image:radial-gradient(ellipse 75% 85% at 50% 50%, #000 35%, transparent 100%);
-          mask-image:radial-gradient(ellipse 75% 85% at 50% 50%, #000 35%, transparent 100%);}
-.firma-colonna{display:flex; flex-direction:column; will-change:transform;
-  font-family:var(--mono); font-weight:300; font-size:clamp(44px, 6vw, 82px); line-height:1.05; letter-spacing:.06em;
-  color:transparent; -webkit-text-stroke:1px rgba(30,79,168,.20);}
-.firma-colonna span{writing-mode:vertical-rl; text-orientation:upright; padding-bottom:.4em;}
-.firma-colonna.scende{animation:firmaScende 140s linear infinite;}
-.firma-colonna.sale{animation:firmaSale 140s linear infinite;}
-.firma-colonna.velocita-1{animation-duration:175s;}
-.firma-colonna.velocita-2{animation-duration:210s;}
-.firma-colonna:nth-child(3n){-webkit-text-stroke-color:rgba(47,125,225,.16);}
+  -webkit-mask-image:radial-gradient(ellipse 80% 90% at 50% 50%, #000 40%, transparent 100%);
+          mask-image:radial-gradient(ellipse 80% 90% at 50% 50%, #000 40%, transparent 100%);}
+.firma-colonna{display:flex; flex-direction:column; will-change:transform;}
+.firma-svg{display:block; width:clamp(78px, 9.5vw, 150px); height:auto; overflow:visible;}
+.firma-lettera{font-family:var(--mono); font-weight:300; font-size:112px;
+  fill:none; stroke:#1E4FA8; stroke-width:1.1; stroke-linecap:round; stroke-linejoin:round;
+  stroke-dasharray:520; stroke-dashoffset:520;
+  animation:firmaTraccia 7s cubic-bezier(.45,.05,.35,1) infinite;}
+/* opacità alternate: una lettera più presente, la successiva più in ombra */
+.firma-lettera:nth-child(odd){opacity:.42;}
+.firma-lettera:nth-child(even){opacity:.2;}
+/* onda: il tratto scende lungo la colonna una lettera dopo l'altra */
+.onda-1{animation-delay:.35s;} .onda-2{animation-delay:.7s;} .onda-3{animation-delay:1.05s;} .onda-4{animation-delay:1.4s;}
+.onda-5{animation-delay:1.75s;} .onda-6{animation-delay:2.1s;} .onda-7{animation-delay:2.45s;} .onda-8{animation-delay:2.8s;} .onda-9{animation-delay:3.15s;}
+.sfasata-1 .firma-lettera{animation-duration:8.2s;}
+.sfasata-2 .firma-lettera{animation-duration:6.4s;}
+.sfasata-3 .firma-lettera{animation-duration:9s;}
+@keyframes firmaTraccia{
+  0%{stroke-dashoffset:520;}
+  45%{stroke-dashoffset:0;}       /* lettera disegnata */
+  70%{stroke-dashoffset:0;}       /* resta un momento */
+  100%{stroke-dashoffset:-520;}   /* il tratto prosegue e la cancella */
+}
+.firma-colonna.scende{animation:firmaScende 48s linear infinite;}
+.firma-colonna.sale{animation:firmaSale 48s linear infinite;}
+.firma-colonna.velocita-1{animation-duration:60s;}
+.firma-colonna.velocita-2{animation-duration:72s;}
+.firma-colonna:nth-child(3n) .firma-lettera{stroke:#2F7DE1;}
 @keyframes firmaScende{from{transform:translate3d(0,-50%,0);} to{transform:translate3d(0,0,0);}}
 @keyframes firmaSale{from{transform:translate3d(0,0,0);} to{transform:translate3d(0,-50%,0);}}
-@media (max-width:720px){ .firma-colonna:nth-child(n+6){display:none;} }
-@media (prefers-reduced-motion: reduce){ .firma-colonna{animation:none !important;} }
+@media (max-width:720px){ .firma-colonna:nth-child(n+5){display:none;} }
+@media (prefers-reduced-motion: reduce){
+  .firma-colonna{animation:none !important;}
+  .firma-lettera{animation:none !important; stroke-dashoffset:0;}
+}
