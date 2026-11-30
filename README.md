@@ -121,7 +121,30 @@ Prima di ogni pubblicazione: `node tools/versiona.mjs 0.9.1` (con il numero nuov
 ## Pubblicare su GitHub Pages
 
 Settings → Pages → *Deploy from a branch* → `main` / `(root)`.
-L'indirizzo sarà `https://radios4ndbox-bot.github.io/MRInsight/`, e la diagnostica sarà su `…/MRInsight/test.html`.
+L'indirizzo è **https://structurad.it/** (diagnostica su `https://structurad.it/test.html`); il vecchio `https://radios4ndbox-bot.github.io/MRInsight/` reindirizza lì.
+
+### Dominio structurad.it
+
+1. Presso il registrar, nei DNS di `structurad.it`:
+
+   | Tipo | Nome | Valore |
+   |---|---|---|
+   | A | @ | 185.199.108.153 |
+   | A | @ | 185.199.109.153 |
+   | A | @ | 185.199.110.153 |
+   | A | @ | 185.199.111.153 |
+   | AAAA | @ | 2606:50c0:8000::153 |
+   | AAAA | @ | 2606:50c0:8001::153 |
+   | AAAA | @ | 2606:50c0:8002::153 |
+   | AAAA | @ | 2606:50c0:8003::153 |
+   | CNAME | www | radios4ndbox-bot.github.io |
+
+   Togli eventuali record A/AAAA o di «parcheggio» già presenti su `@` e `www`.
+2. Consigliato: GitHub → foto profilo → **Settings → Pages → Add a domain** → `structurad.it`, e aggiungi ai DNS il record TXT che GitHub indica. Così nessun altro può usare il dominio su GitHub Pages.
+3. Quando i DNS sono attivi (da pochi minuti a qualche ora): repository → **Settings → Pages → Custom domain** → `structurad.it` → **Save**. GitHub crea da solo il file `CNAME` nel repository.
+4. Dopo il controllo DNS spunta **Enforce HTTPS**.
+5. In Supabase ripubblica la funzione `accesso-qr` con il codice aggiornato (contiene le nuove origini ammesse).
+6. Il telefono va registrato di nuovo come chiave aprendo **structurad.it**: la sessione del telefono è legata all'indirizzo del sito.
 
 ## Piano Free di Supabase
 

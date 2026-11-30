@@ -143,9 +143,9 @@ async function verificheSito() {
   const L = 'listaSito', G = 'sito';
 
   await verifica(G, L, 'Pagina caricata', () => {
-    const gh = /\.github\.io$/.test(location.hostname);
+    const gh = /\.github\.io$/.test(location.hostname) || /(^|\.)structurad\.it$/.test(location.hostname);
     const locale = ['localhost', '127.0.0.1'].includes(location.hostname);
-    return { esito: gh || locale ? 'ok' : 'warn', dettaglio: `${location.origin}${gh ? ' (GitHub Pages)' : locale ? ' (server locale)' : ''}`, tempo: false };
+    return { esito: gh || locale ? 'ok' : 'warn', dettaglio: `${location.origin}${gh ? ' (pubblicato)' : locale ? ' (server locale)' : ''}`, tempo: false };
   });
 
   await verifica(G, L, 'Libreria Supabase (copia locale)', () => (window.supabase && typeof window.supabase.createClient === 'function'

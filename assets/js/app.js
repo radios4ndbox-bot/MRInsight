@@ -743,6 +743,8 @@ function montaSfondoFirma() {
 
 async function avvia() {
   if (await controllaVersione()) return;
+  const v = document.getElementById('versioneSito');
+  if (v) v.textContent = APP.versione;
   montaSfondoFirma();
   document.querySelectorAll('[data-logo]').forEach((el) => inserisciLogo(el));
   inserisciLogo($('navLogo'), { disegna: false });

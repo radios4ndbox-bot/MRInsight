@@ -15,6 +15,8 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
 const ORIGINI = new Set([
+  'https://structurad.it',
+  'https://www.structurad.it',
   'https://radios4ndbox-bot.github.io',
   'http://localhost:5510',
 ]);
@@ -29,7 +31,7 @@ const admin = createClient(URL_PROGETTO, CHIAVE_SECRET, { auth: { persistSession
 
 function intestazioni(origine: string | null) {
   return {
-    'Access-Control-Allow-Origin': origine && ORIGINI.has(origine) ? origine : 'https://radios4ndbox-bot.github.io',
+    'Access-Control-Allow-Origin': origine && ORIGINI.has(origine) ? origine : 'https://structurad.it',
     'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
     'Access-Control-Allow-Methods': 'POST, OPTIONS',
     'Vary': 'Origin',
