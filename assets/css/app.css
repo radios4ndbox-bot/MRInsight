@@ -305,8 +305,8 @@ input.codice.errore{animation:scuoti .4s ease; border-color:var(--fail);}
   overflow:hidden; pointer-events:none; user-select:none;
   -webkit-mask-image:radial-gradient(ellipse 80% 90% at 50% 50%, #000 40%, transparent 100%);
           mask-image:radial-gradient(ellipse 80% 90% at 50% 50%, #000 40%, transparent 100%);}
-.firma-colonna{display:flex; flex-direction:column; will-change:transform;}
-.firma-svg{display:block; width:clamp(78px, 9.5vw, 150px); height:auto; overflow:visible;}
+.firma-colonna{display:flex; flex-direction:column; flex-shrink:0; align-self:flex-start; will-change:transform;}
+.firma-svg{display:block; flex:none; width:clamp(78px, 9.5vw, 150px); height:auto; overflow:visible;}
 .firma-lettera{font-family:var(--mono); font-weight:300; font-size:112px;
   fill:none; stroke:#1E4FA8; stroke-width:1.1; stroke-linecap:round; stroke-linejoin:round;
   stroke-dasharray:520; stroke-dashoffset:520;

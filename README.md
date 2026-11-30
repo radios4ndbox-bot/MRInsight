@@ -121,30 +121,30 @@ Prima di ogni pubblicazione: `node tools/versiona.mjs 0.9.1` (con il numero nuov
 ## Pubblicare su GitHub Pages
 
 Settings → Pages → *Deploy from a branch* → `main` / `(root)`.
-L'indirizzo è **https://structurad.it/** (diagnostica su `https://structurad.it/test.html`); il vecchio `https://radios4ndbox-bot.github.io/MRInsight/` reindirizza lì.
+L'indirizzo è **https://rm.structurad.it/** (diagnostica su `https://rm.structurad.it/test.html`); il vecchio `https://radios4ndbox-bot.github.io/MRInsight/` reindirizza lì. Il portale StructuRad, con le altre metodiche, è su **https://structurad.it/** (repository separato).
 
-### Dominio structurad.it
+### Dominio structurad.it e sottodominio rm
 
-1. Presso il registrar, nei DNS di `structurad.it`:
+1. Presso Aruba, nei DNS di `structurad.it`:
 
-   | Tipo | Nome | Valore |
-   |---|---|---|
-   | A | @ | 185.199.108.153 |
-   | A | @ | 185.199.109.153 |
-   | A | @ | 185.199.110.153 |
-   | A | @ | 185.199.111.153 |
-   | AAAA | @ | 2606:50c0:8000::153 |
-   | AAAA | @ | 2606:50c0:8001::153 |
-   | AAAA | @ | 2606:50c0:8002::153 |
-   | AAAA | @ | 2606:50c0:8003::153 |
-   | CNAME | www | radios4ndbox-bot.github.io |
+   | Tipo | Nome | Valore | A cosa serve |
+   |---|---|---|---|
+   | A | @ | 185.199.108.153 | portale |
+   | A | @ | 185.199.109.153 | portale |
+   | A | @ | 185.199.110.153 | portale |
+   | A | @ | 185.199.111.153 | portale |
+   | AAAA | @ | 2606:50c0:8000::153 | portale |
+   | AAAA | @ | 2606:50c0:8001::153 | portale |
+   | AAAA | @ | 2606:50c0:8002::153 | portale |
+   | AAAA | @ | 2606:50c0:8003::153 | portale |
+   | CNAME | www | radios4ndbox-bot.github.io | portale |
+   | CNAME | rm | radios4ndbox-bot.github.io | MRInsight |
 
-   Togli eventuali record A/AAAA o di «parcheggio» già presenti su `@` e `www`.
-2. Consigliato: GitHub → foto profilo → **Settings → Pages → Add a domain** → `structurad.it`, e aggiungi ai DNS il record TXT che GitHub indica. Così nessun altro può usare il dominio su GitHub Pages.
-3. Quando i DNS sono attivi (da pochi minuti a qualche ora): repository → **Settings → Pages → Custom domain** → `structurad.it` → **Save**. GitHub crea da solo il file `CNAME` nel repository.
-4. Dopo il controllo DNS spunta **Enforce HTTPS**.
-5. In Supabase ripubblica la funzione `accesso-qr` con il codice aggiornato (contiene le nuove origini ammesse).
-6. Il telefono va registrato di nuovo come chiave aprendo **structurad.it**: la sessione del telefono è legata all'indirizzo del sito.
+   Togli i record A/AAAA o di «parcheggio» già presenti su `@` e `www`. I sottodomini non costano nulla.
+2. Consigliato: GitHub → foto profilo → **Settings → Pages → Add a domain** → `structurad.it`, e aggiungi ai DNS il record TXT indicato (protegge anche i sottodomini).
+3. Quando i DNS sono attivi: repository **MRInsight → Settings → Pages → Custom domain** → `rm.structurad.it` → Save, poi **Enforce HTTPS**. Nel repository del portale lo stesso con `structurad.it`.
+4. In Supabase ripubblica la funzione `accesso-qr` (contiene `rm.structurad.it` tra le origini ammesse).
+5. Registra di nuovo il telefono come chiave aprendo **rm.structurad.it**: la sessione del telefono è legata all'indirizzo del sito.
 
 ## Piano Free di Supabase
 
