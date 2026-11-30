@@ -1,6 +1,7 @@
 // MRInsight — applicazione: accesso con TOTP, RLS, sessione non persistente, area MRI progress.
 
 import { sb, configurato, messaggioErrore } from './sb.js';
+import { APP } from './config.js';
 import * as auth from './auth.js';
 import * as inattivita from './inattivita.js';
 import { inserisciLogo, ICONE, copiaTesto } from './ui.js';
@@ -677,7 +678,52 @@ function collega() {
   }
 }
 
+/**
+ * Se il browser ha caricato una versione vecchia del sito (cache), ricarica la pagina
+ * con un indirizzo nuovo: versione.json si legge sempre dal server, senza cache.
+ * Restituisce true se sta ricaricando.
+ */
+async function controllaVersione() {
+  try {
+    const r = await fetch('versione.json', { cache: 'no-store' });
+    if (!r.ok) return false;
+    const { versione } = await r.json();
+    if (!versione || versione === APP.versione) return false;
+    const chiaveRicarica = 'mrinsight.ricarica';
+    if (sessionStorage.getItem(chiaveRicarica) === versione) return false; // già tentato: niente cicli
+    sessionStorage.setItem(chiaveRicarica, versione);
+    location.replace(`${location.pathname}?v=${encodeURIComponent(versione)}${location.hash}`);
+    return true;
+  } catch (_) {
+    return false; // senza rete si prosegue con quello che c'è
+  }
+}
+
+/** Sfondo della pagina di accesso: colonne di «STRUCTURAD» a filo sottile che scorrono in direzioni opposte. */
+function montaSfondoFirma() {
+  const PAROLA = 'STRUCTURAD';
+  const INVERSA = [...PAROLA].reverse().join('');
+  document.querySelectorAll('[data-sfondo-firma]').forEach((box) => {
+    const colonne = [];
+    for (let i = 0; i < 9; i++) {
+      const col = document.createElement('div');
+      col.className = `firma-colonna ${i % 2 ? 'sale' : 'scende'} velocita-${i % 3}`;
+      // due copie identiche una sotto l'altra: lo scorrimento del 50% torna al punto di partenza senza salti
+      const testo = Array(4).fill(i % 2 ? INVERSA : PAROLA).join('');
+      for (let k = 0; k < 2; k++) {
+        const s = document.createElement('span');
+        s.textContent = testo;
+        col.appendChild(s);
+      }
+      colonne.push(col);
+    }
+    box.replaceChildren(...colonne);
+  });
+}
+
 async function avvia() {
+  if (await controllaVersione()) return;
+  montaSfondoFirma();
   document.querySelectorAll('[data-logo]').forEach((el) => inserisciLogo(el));
   inserisciLogo($('navLogo'), { disegna: false });
   collega();

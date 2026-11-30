@@ -14,5 +14,5 @@ export const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_AQsLs05zBJt1h9anRyaHDQ_p
 export const APP = {
   nome: 'MRInsight',
   firma: 'by StructuRad',
-  versione: '0.8.2-immagini',
+  versione: '0.9.0',
 };

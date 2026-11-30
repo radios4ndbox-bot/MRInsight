@@ -63,3 +63,15 @@ export async function montaDistretto3D(contenitore, zona, { onPassaggio = () => 
   });
   return scena;
 }
+
+/**
+ * Stile per isolare una struttura: lei piena e luminosa, le ossa come riferimento appena visibile,
+ * tutto il resto un velo quasi invisibile che non intercetta i clic.
+ */
+export function stileIsolamento(id) {
+  return (m, base) => {
+    if (m.id === id) return { trasparente: false, alpha: 1, rim: 0.45, selezionabile: true };
+    if (m.ruolo === 'osso') return { trasparente: true, alpha: 0.18, rim: 0.4, selezionabile: false, ordine: 1 };
+    return { colore: base.colore, trasparente: true, alpha: 0.05, rim: 0.25, selezionabile: false, ordine: 0 };
+  };
+}

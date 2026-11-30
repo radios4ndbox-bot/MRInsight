@@ -284,3 +284,37 @@ input.codice.errore{animation:scuoti .4s ease; border-color:var(--fail);}
 .legenda-voce:hover, .legenda-voce.evidenziata{background:var(--surface2);}
 .legenda-voce.attiva{background:var(--accent-bg); border-color:var(--accent-line); color:var(--accent); font-weight:500;}
 .legenda-colore{flex:none; width:11px; height:11px; border-radius:50%; box-shadow:inset 0 0 0 1px rgba(0,0,0,.12);}
+
+/* ── struttura isolata e «dagli appunti» ── */
+.isolata{position:absolute; left:50%; top:12px; transform:translateX(-50%); display:inline-flex; align-items:center; gap:8px; cursor:pointer;
+  padding:6px 10px 6px 12px; border-radius:999px; border:1px solid var(--accent-line); background:rgba(255,255,255,.92);
+  font-size:12.5px; font-weight:500; color:var(--ink); box-shadow:0 10px 24px -16px rgba(10,22,40,.6); animation:popSection .35s var(--molla) both;}
+.isolata svg{width:13px; height:13px; color:var(--muted);}
+.isolata:hover svg{color:var(--fail);}
+.isolata-pallino{width:10px; height:10px; border-radius:50%;}
+.appunti-risultati{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:6px; max-height:40vh; overflow:auto;}
+.appunti-risultato{display:flex; flex-direction:column; gap:3px; padding:8px 10px; border-radius:9px; border:1px solid var(--border);
+  background:var(--surface2); text-decoration:none; color:var(--text); transition:border-color .15s ease, background-color .15s ease;}
+.appunti-risultato:hover{border-color:var(--accent-line); background:var(--accent-bg);}
+.appunti-pagina{font-size:11px; font-weight:600; color:var(--accent);}
+.appunti-frammento{font-size:12.5px; line-height:1.5; color:var(--text);}
+.appunti-frammento mark{background:#FFF0B8; padding:0 2px; border-radius:2px; color:inherit;}
+
+/* ── sfondo della pagina di accesso: STRUCTURAD verticale a filo sottile ── */
+.sfondo-firma{position:absolute; inset:0; z-index:-1; display:flex; justify-content:space-between; padding:0 3vw;
+  overflow:hidden; pointer-events:none; user-select:none;
+  -webkit-mask-image:radial-gradient(ellipse 75% 85% at 50% 50%, #000 35%, transparent 100%);
+          mask-image:radial-gradient(ellipse 75% 85% at 50% 50%, #000 35%, transparent 100%);}
+.firma-colonna{display:flex; flex-direction:column; will-change:transform;
+  font-family:var(--mono); font-weight:300; font-size:clamp(44px, 6vw, 82px); line-height:1.05; letter-spacing:.06em;
+  color:transparent; -webkit-text-stroke:1px rgba(30,79,168,.20);}
+.firma-colonna span{writing-mode:vertical-rl; text-orientation:upright; padding-bottom:.4em;}
+.firma-colonna.scende{animation:firmaScende 140s linear infinite;}
+.firma-colonna.sale{animation:firmaSale 140s linear infinite;}
+.firma-colonna.velocita-1{animation-duration:175s;}
+.firma-colonna.velocita-2{animation-duration:210s;}
+.firma-colonna:nth-child(3n){-webkit-text-stroke-color:rgba(47,125,225,.16);}
+@keyframes firmaScende{from{transform:translate3d(0,-50%,0);} to{transform:translate3d(0,0,0);}}
+@keyframes firmaSale{from{transform:translate3d(0,0,0);} to{transform:translate3d(0,-50%,0);}}
+@media (max-width:720px){ .firma-colonna:nth-child(n+6){display:none;} }
+@media (prefers-reduced-motion: reduce){ .firma-colonna{animation:none !important;} }

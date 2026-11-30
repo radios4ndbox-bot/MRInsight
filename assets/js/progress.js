@@ -19,7 +19,7 @@ let corpo = null;          // mappa 3D del corpo (null se non disponibile)
 let preparato = false;
 let zonaAttiva = null;
 let avvisa = () => {};
-const distretto = { zona: null, scena: null, caricamento: null, selezione: null };
+const distretto = { zona: null, scena: null, caricamento: null, selezione: null, modulo: null, appunti: new Map() };
 
 const vaiA = (h) => { if (location.hash !== h) location.hash = h; };
 const vai = (id) => vaiA(id ? `#/progress/${id}` : '#/progress');
@@ -236,12 +236,132 @@ function disegnaLegenda(scena, CATEGORIE, coloreParte) {
 function scegliStruttura(id) {
   const s = distretto.scena;
   if (!s) return;
-  const nuova = distretto.selezione === id ? null : id;
+  const nuova = id && distretto.selezione !== id && s.parti.some((p) => p.id === id) ? id : null;
   distretto.selezione = nuova;
-  s.seleziona(nuova);
-  if (nuova) s.inquadra(nuova, { giro: 0.25, inclinazione: 0.05, margine: 2.6, distanzaMinima: 0.25, durata: 1100 });
+  // isolamento: la struttura scelta piena, il resto un velo che non copre e non intercetta i clic
+  s.stili(nuova && distretto.modulo ? distretto.modulo.stileIsolamento(nuova) : null);
+  s.seleziona(null);
+  if (nuova) s.inquadra(nuova, { margine: 3.3, distanzaMinima: 0.15, durata: 1100, mantieniAngolo: true });
   else s.inquadra(null, { durata: 1000 });
   document.querySelectorAll('.legenda-voce').forEach((b) => b.classList.toggle('attiva', b.dataset.id === nuova));
+  const parte = nuova && s.parti.find((p) => p.id === nuova);
+  $('btnIsolata').hidden = !parte;
+  if (parte) {
+    $('nomeIsolata').textContent = parte.nome;
+    const c = distretto.modulo.coloreParte(parte).map((x) => Math.round(x * 255));
+    $('btnIsolata').querySelector('.isolata-pallino').style.background = `rgb(${c.join(',')})`;
+  }
+  mostraAppuntiStruttura(parte || null);
+}
+
+// ───────────────────────── «Dagli appunti»: dove si parla della struttura scelta ─────────────────────────
+
+const testoDaHtml = (html) => {
+  const d = new DOMParser().parseFromString(`<body>${html || ''}</body>`, 'text/html');
+  return (d.body.textContent || '').replace(/\s+/g, ' ').trim();
+};
+
+/** Varianti del nome da cercare: «Arteria circonflessa omerale posteriore» → anche «circonflessa omerale posteriore». */
+function terminiRicerca(nome) {
+  const pieno = nome.toLowerCase().split('(')[0].split(',')[0].trim();
+  const senzaPrefisso = pieno.replace(/^(arteria|arterie|vena|vene|muscolo|muscoli|tendine)\s+/, '').replace(/\s+e rami.*$/, '').trim();
+  return [...new Set([pieno, senzaPrefisso].filter((t) => t.length >= 4))];
+}
+
+function testoBlocco(b) {
+  if (b.type === 'tabella') return (b.righe || []).map((r) => r.map(testoDaHtml).join(' · ')).join(' | ');
+  if (b.type === 'vista3d' || b.type === 'immagine') return testoDaHtml(b.didascalia);
+  if (b.type === 'fonte') return testoDaHtml(b.html);
+  return testoDaHtml(b.html);
+}
+
+async function appuntiDellaZona(zona) {
+  if (distretto.appunti.has(zona)) return distretto.appunti.get(zona);
+  const lavoro = (async () => {
+    const { data: esami, error } = await sb.from('exams').select('id, title').eq('zona', zona);
+    if (error) throw error;
+    if (!esami.length) return [];
+    const { data: pagine, error: e2 } = await sb.from('pages')
+      .select('id, title, exam_id, content')
+      .in('exam_id', esami.map((x) => x.id))
+      .eq('kind', 'appunti');
+    if (e2) throw e2;
+    const nomi = new Map(esami.map((x) => [x.id, x.title]));
+    return pagine.map((p) => ({ ...p, esame: nomi.get(p.exam_id) || '' }));
+  })();
+  distretto.appunti.set(zona, lavoro);
+  lavoro.catch(() => distretto.appunti.delete(zona));
+  return lavoro;
+}
+
+function frammento(testo, termine) {
+  const i = testo.toLowerCase().indexOf(termine);
+  const da = Math.max(0, i - 70);
+  const a = Math.min(testo.length, i + termine.length + 110);
+  const li = document.createElement('span');
+  li.append(document.createTextNode(`${da > 0 ? '…' : ''}${testo.slice(da, i)}`));
+  const m = document.createElement('mark');
+  m.textContent = testo.slice(i, i + termine.length);
+  li.append(m, document.createTextNode(`${testo.slice(i + termine.length, a)}${a < testo.length ? '…' : ''}`));
+  return li;
+}
+
+async function mostraAppuntiStruttura(parte) {
+  const card = $('cardAppuntiStruttura');
+  const lista = $('listaAppuntiStruttura');
+  if (!parte) { card.hidden = true; return; }
+  const zona = distretto.zona;
+  card.hidden = false;
+  $('titoloAppuntiStruttura').textContent = `${parte.nome} negli appunti`;
+  $('badgeAppuntiStruttura').textContent = '…';
+  lista.replaceChildren();
+  let pagine;
+  try {
+    pagine = await appuntiDellaZona(zona);
+  } catch (e) {
+    lista.replaceChildren(Object.assign(document.createElement('li'), { className: 'hint', textContent: messaggioErrore(e) }));
+    return;
+  }
+  if (distretto.selezione !== parte.id) return; // nel frattempo è cambiata la scelta
+  const termini = terminiRicerca(parte.nome);
+  const risultati = [];
+  for (const p of pagine) {
+    const blocchi = (p.content && Array.isArray(p.content.blocks)) ? p.content.blocks : [];
+    for (const b of blocchi) {
+      const inVista = b.type === 'vista3d' && Array.isArray(b.evidenzia) && b.evidenzia.includes(parte.id);
+      const testo = testoBlocco(b);
+      const basso = testo.toLowerCase();
+      const termine = termini.find((t) => basso.includes(t));
+      if (!termine && !inVista) continue;
+      risultati.push({ p, b, testo, termine, inVista });
+      if (risultati.length >= 12) break;
+    }
+    if (risultati.length >= 12) break;
+  }
+  $('badgeAppuntiStruttura').textContent = risultati.length ? `${risultati.length}${risultati.length >= 12 ? '+' : ''}` : '0';
+  if (!risultati.length) {
+    const li = document.createElement('li');
+    li.className = 'hint';
+    li.textContent = pagine.length ? 'Negli appunti di questo distretto non si parla ancora di questa struttura.' : 'Questo distretto non ha ancora appunti.';
+    lista.replaceChildren(li);
+    return;
+  }
+  lista.replaceChildren(...risultati.map(({ p, b, testo, termine, inVista }) => {
+    const li = document.createElement('li');
+    const a = document.createElement('a');
+    a.className = 'appunti-risultato';
+    a.href = `#/progress/${zona}/${p.exam_id}/${p.id}`;
+    const t = document.createElement('span');
+    t.className = 'appunti-pagina';
+    t.textContent = `${p.esame} › ${p.title}${inVista ? ' · vista 3D' : ''}`;
+    const f = document.createElement('span');
+    f.className = 'appunti-frammento';
+    if (termine) f.appendChild(frammento(testo, termine));
+    else f.textContent = testo || 'Vista 3D con la struttura evidenziata';
+    a.append(t, f);
+    li.appendChild(a);
+    return li;
+  }));
 }
 
 function evidenziaVoce(id) {
@@ -255,6 +375,8 @@ async function mostraDistretto(id) {
   if (distretto.zona === id) return;
   distretto.zona = id;
   distretto.selezione = null;
+  $('btnIsolata').hidden = true;
+  $('cardAppuntiStruttura').hidden = true;
   if (distretto.scena) { distretto.scena.distruggi(); distretto.scena = null; }
   $('legendaDistretto').replaceChildren();
   $('badgeStrutture').textContent = '—';
@@ -265,6 +387,7 @@ async function mostraDistretto(id) {
   $('modelloDistretto').querySelectorAll('.corpo3d-canvas, .corpo3d-etichetta').forEach((x) => x.remove());
   try {
     const mod = await import('./distretto3d.js');
+    distretto.modulo = mod;
     const scena = await mod.montaDistretto3D($('modelloDistretto'), id, {
       onPassaggio: (p) => evidenziaVoce(p),
       onClic: (p) => scegliStruttura(p),
@@ -292,7 +415,8 @@ export async function apriProgress({ toast }) {
     $('btnTutteZone').addEventListener('click', () => vai(null));
     $('btnVistaIniziale').addEventListener('click', () => vai(null));
     $('btnApriDistretto').addEventListener('click', () => zonaAttiva && vaiDistretto(zonaAttiva));
-    $('btnVistaDistretto').addEventListener('click', () => { distretto.selezione = 'x'; scegliStruttura('x'); });
+    $('btnVistaDistretto').addEventListener('click', () => scegliStruttura(null));
+    $('btnIsolata').addEventListener('click', () => scegliStruttura(null));
     montaMappa();
   }
   const h = leggiHash();

@@ -114,6 +114,10 @@ Come funziona:
 | Nessun dispositivo e nessuna chiave | Accedi a supabase.com (usa i recovery codes dell'account se serve) → SQL Editor → `delete from auth.mfa_factors where user_id = (select id from auth.users where email = 'TUA_EMAIL');`. Al login successivo registri un nuovo fattore. Fallo subito dopo aver eseguito la query. |
 | Password dimenticata | SQL Editor → `update auth.users set encrypted_password = extensions.crypt('NUOVA_PASSWORD', extensions.gen_salt('bf')) where email = 'TUA_EMAIL';`. Il secondo fattore resta comunque necessario. Il reset via email arriverà in una fase successiva. |
 
+## Nuova versione (cache dei browser)
+
+Prima di ogni pubblicazione: `node tools/versiona.mjs 0.9.1` (con il numero nuovo). Lo strumento aggiunge `?v=<versione>` a tutti i moduli tramite una import map, aggiorna l'impronta nella CSP e scrive `versione.json`. All'apertura il sito legge `versione.json` senza cache e, se la pagina caricata è più vecchia, si ricarica da solo una volta.
+
 ## Pubblicare su GitHub Pages
 
 Settings → Pages → *Deploy from a branch* → `main` / `(root)`.

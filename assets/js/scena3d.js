@@ -365,12 +365,12 @@ export async function creaScena(contenitore, url, opzioni = {}) {
   }
 
   /** Volo verso una parte (o verso la vista iniziale con id null). */
-  function inquadra(id, { giro = 0.4, inclinazione = 0.1, margine = 3.2, durata = 1600, distanzaMinima = 0.3 } = {}) {
+  function inquadra(id, { giro = 0.4, inclinazione = 0.1, margine = 3.2, durata = 1600, distanzaMinima = 0.3, mantieniAngolo = false } = {}) {
     const p = id && perId.get(id);
     if (!p) { vola({ ...INIZIO, t: [...INIZIO.t] }, durata); return; }
     vola({
-      yaw: INIZIO.yaw + giro,
-      pitch: INIZIO.pitch + inclinazione,
+      yaw: mantieniAngolo ? cam.yaw : INIZIO.yaw + giro,
+      pitch: mantieniAngolo ? cam.pitch : INIZIO.pitch + inclinazione,
       dist: Math.max(dimensione * distanzaMinima, p.dimensione * margine),
       t: [...p.centro],
     }, durata);
