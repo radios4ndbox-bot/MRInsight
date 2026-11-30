@@ -93,7 +93,8 @@ function leggiModello(buf) {
 export function caricaModello(url) {
   const chiave = String(url);
   if (!cache.has(chiave)) {
-    cache.set(chiave, fetch(url, { cache: 'force-cache' }).then((r) => {
+    // no-cache: il browser riusa la copia locale solo se il server conferma che non è cambiata (ETag)
+    cache.set(chiave, fetch(url, { cache: 'no-cache' }).then((r) => {
       if (!r.ok) throw new Error(`modello non caricato (HTTP ${r.status})`);
       return r.arrayBuffer();
     }).then(leggiModello).catch((e) => { cache.delete(chiave); throw e; }));
