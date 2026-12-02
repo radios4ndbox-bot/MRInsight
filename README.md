@@ -88,6 +88,17 @@ Come funziona:
 - in **Sicurezza** vedi i PC collegati (con «Chiudi») e le chiavi (con «Revoca»); una chiave revocata non approva più e non legge più i dati;
 - email, password e TOTP restano come metodo di emergenza («Altri metodi») e servono per registrare un nuovo telefono.
 
+### Migrazione 0006: StructuRad Sketch
+
+Incolla `supabase/migrations/0006_sketch.sql` nel SQL Editor e premi **Run**. Crea le tabelle `sketch_note` (le note scritte in reparto con l'app Sketch) e `sketch_bozze` (le bozze create da Claude, da rivedere e pubblicare qui). Stesse protezioni delle altre tabelle: solo le proprie righe e solo con secondo fattore. Le bozze le crea solo l'Edge Function `sketch-bozza`; da qui si può solo cambiarne lo stato, collegarle alla pagina pubblicata o eliminarle.
+
+**Migrazione 0007: bozze a mano.** Incolla `supabase/migrations/0007_sketch_bozze_manuali.sql` e premi **Run**. Permette all'app Sketch di salvare le bozze ottenute con il copia e incolla nell'app Claude (fase 1, senza API e senza costi), ma solo con `modello = 'manuale'`.
+
+**Edge Function `sketch-bozza`** (fase 2, facoltativa: bozze automatiche con Claude Sonnet 5.5 tramite API, a pagamento sulla Console di Anthropic; oggi non pubblicata):
+1. Nella Console di Anthropic crea una chiave API; in Supabase apri **Edge Functions → Secrets** e aggiungi `ANTHROPIC_API_KEY` con quel valore. La chiave sta solo lì: mai nel sito né nel repository.
+2. **Edge Functions → Deploy a new function → Via Editor**, nome `sketch-bozza`, incolla tutto `supabase/functions/sketch-bozza/index.ts` e premi **Deploy function**. Qui la verifica JWT resta **attiva**: la funzione accetta solo utenti collegati.
+3. Limiti: da 1 a 10 note dello stesso distretto per bozza, 50 bozze ogni 24 ore. Prima di chiamare Claude controlla che il testo non sembri contenere dati di pazienti (date complete, numeri lunghi, codici fiscali, nomi dopo «paziente» o «sig.»).
+
 ### Strumenti esterni
 
 In **MRI reports → Strumenti** (e nella sezione del distretto Pelvi) c'è **RM retto · ESGAR**, il tool `Tool-beta-RM-Rectal`, aperto in un riquadro dentro MRInsight con «Apri in una nuova scheda». L'elenco è in `assets/js/config.js` (`STRUMENTI`); ogni indirizzo va anche nella CSP di `index.html` (`frame-src`). Quando il tool avrà un indirizzo su structurad.it basta aggiornare quei due punti.
