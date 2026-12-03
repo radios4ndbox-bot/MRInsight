@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-LpQRMffuO6YHCvhKrcDhYTDIFMhU3jRM/DFKf+32uJE='; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.supabase.co; connect-src 'self' https://*.supabase.co wss://*.supabase.co; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-u/LSidtzA6rBsi27QgJ3cid9G5JSw7pp2g+v75HvKMI='; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.supabase.co; connect-src 'self' https://*.supabase.co wss://*.supabase.co; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
 <title>MRInsight · by StructuRad</title>
@@ -71,7 +71,7 @@
         <p class="qr-testo">Inquadra il QR con la fotocamera del <b>telefono registrato come chiave</b> e premi «Approva». Controlla che il codice sia lo stesso.</p>
         <p class="qr-stato" id="qrStato" role="status"></p>
         <button class="btn" type="button" id="btnNuovoQr" hidden>Genera un nuovo QR</button>
-        <button class="btn-link" type="button" id="btnAltriMetodi">Altri metodi: email, password e codice</button>
+        <button class="btn-link" type="button" id="btnAltriMetodi">Altri metodi: email e password</button>
       </div>
 
       <div id="pannelloPassword" hidden>
@@ -82,7 +82,7 @@
             <input type="password" id="inPassword" autocomplete="current-password" required></label>
           <button class="btn-primary btn-largo" type="submit" id="btnAccedi">Accedi</button>
         </div>
-        <p class="hint auth-nota">Metodo di emergenza e per registrare un nuovo telefono: dopo la password serve il codice dell'app authenticator.</p>
+        <p class="hint auth-nota">Per entrare bastano email e password. Il codice dell'app authenticator serve solo per le impostazioni avanzate (telefoni chiave, PC, authenticator).</p>
         <button class="btn-link" type="button" id="btnTornaQr">Torna all'accesso con QR</button>
       </div>
 
@@ -406,7 +406,7 @@
     </section>
 
     <section class="card pop-section">
-      <div class="card-head"><span class="card-num">03</span><h2 class="card-title">App authenticator (emergenza)</h2><span class="spacer"></span><span class="badge" id="badgeFattori">—</span></div>
+      <div class="card-head"><span class="card-num">03</span><h2 class="card-title">App authenticator (impostazioni avanzate)</h2><span class="spacer"></span><span class="badge" id="badgeFattori">—</span></div>
       <div class="card-body">
         <ul class="fattori" id="listaFattori"></ul>
         <div class="avviso" id="msgFattori" hidden></div>
@@ -444,8 +444,8 @@
       <div class="card-head"><span class="card-num">05</span><h2 class="card-title">Se perdi il telefono</h2></div>
       <div class="card-body testo">
         <ol>
-          <li>Da un PC usa <b>«Altri metodi»</b>: email, password e codice dell'app authenticator. Poi in «Telefono come chiave» premi <b>Revoca</b> sul telefono perso e registra quello nuovo.</li>
-          <li>Se hai perso anche l'app authenticator, accedi con l'<b>altro dispositivo</b> TOTP registrato e rimuovi da qui quello perso.</li>
+          <li>Da un PC usa <b>«Altri metodi»</b>: email e password. Poi in «Telefono come chiave» premi <b>Revoca</b> sul telefono perso (ti chiederà il codice dell'app authenticator) e registra quello nuovo.</li>
+          <li>Se hai perso anche l'app authenticator, usa l'<b>altro dispositivo</b> TOTP registrato per il codice e rimuovi da qui quello perso.</li>
           <li>Se non ne hai un altro: entra nella dashboard Supabase con il tuo account (che ha i suoi recovery codes), apri <b>SQL Editor</b> ed esegui
             <code>delete from auth.mfa_factors where user_id = (select id from auth.users where email = 'TUA_EMAIL');</code></li>
           <li>Al login successivo MRInsight ti chiederà di registrare un nuovo fattore.</li>
@@ -479,6 +479,24 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <!-- modello: registrazione di un fattore TOTP -->
+<!-- codice dell'authenticator per le impostazioni avanzate -->
+<dialog class="dlg-codice" id="dlgCodice" aria-labelledby="titoloCodice">
+  <form class="auth-card" id="formCodiceAvanzate" method="dialog" novalidate>
+    <div class="auth-icona">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/><path d="M12 14.5v2.5"/></svg>
+    </div>
+    <h2 class="auth-titolo" id="titoloCodice">Impostazione avanzata</h2>
+    <p class="auth-sub"><span id="motivoCodice"></span>: inserisci il codice a 6 cifre dell'app authenticator.</p>
+    <div class="avviso" id="msgCodice" hidden></div>
+    <label class="field" id="campoFattoreAvanzate" hidden><span class="lab">Dispositivo</span>
+      <select id="selFattoreAvanzate"></select></label>
+    <input class="codice" id="inCodiceAvanzate" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="\d{6}" placeholder="••••••" aria-label="Codice a 6 cifre">
+    <button class="btn-primary btn-largo" type="submit" id="btnVerificaAvanzate">Conferma</button>
+    <button class="btn-link" type="button" id="btnAnnullaCodice">Annulla</button>
+    <p class="hint auth-nota">Vale per il resto di questa sessione.</p>
+  </form>
+</dialog>
+
 <template id="tplRegistrazione">
   <div class="registrazione">
     <div class="reg-passo">
@@ -508,36 +526,36 @@
 <script type="importmap">
 {
   "imports": {
-    "./assets/js/app.js": "./assets/js/app.js?v=0.9.7",
-    "./assets/js/auth.js": "./assets/js/auth.js?v=0.9.7",
-    "./assets/js/chiave.js": "./assets/js/chiave.js?v=0.9.7",
-    "./assets/js/config.js": "./assets/js/config.js?v=0.9.7",
-    "./assets/js/configuratore3d.js": "./assets/js/configuratore3d.js?v=0.9.7",
-    "./assets/js/corpo3d.js": "./assets/js/corpo3d.js?v=0.9.7",
-    "./assets/js/diagnostica.js": "./assets/js/diagnostica.js?v=0.9.7",
-    "./assets/js/distretto3d.js": "./assets/js/distretto3d.js?v=0.9.7",
-    "./assets/js/editor.js": "./assets/js/editor.js?v=0.9.7",
-    "./assets/js/esame.js": "./assets/js/esame.js?v=0.9.7",
-    "./assets/js/esgar.js": "./assets/js/esgar.js?v=0.9.7",
-    "./assets/js/importa.js": "./assets/js/importa.js?v=0.9.7",
-    "./assets/js/inattivita.js": "./assets/js/inattivita.js?v=0.9.7",
-    "./assets/js/media.js": "./assets/js/media.js?v=0.9.7",
-    "./assets/js/nomodule.js": "./assets/js/nomodule.js?v=0.9.7",
-    "./assets/js/pagine.js": "./assets/js/pagine.js?v=0.9.7",
-    "./assets/js/progress.js": "./assets/js/progress.js?v=0.9.7",
-    "./assets/js/prova3d.js": "./assets/js/prova3d.js?v=0.9.7",
-    "./assets/js/referti.js": "./assets/js/referti.js?v=0.9.7",
-    "./assets/js/referto-modello.js": "./assets/js/referto-modello.js?v=0.9.7",
-    "./assets/js/render3d.js": "./assets/js/render3d.js?v=0.9.7",
-    "./assets/js/sb.js": "./assets/js/sb.js?v=0.9.7",
-    "./assets/js/scena3d.js": "./assets/js/scena3d.js?v=0.9.7",
-    "./assets/js/ui.js": "./assets/js/ui.js?v=0.9.7",
-    "./assets/js/zone.js": "./assets/js/zone.js?v=0.9.7"
+    "./assets/js/app.js": "./assets/js/app.js?v=0.9.8",
+    "./assets/js/auth.js": "./assets/js/auth.js?v=0.9.8",
+    "./assets/js/chiave.js": "./assets/js/chiave.js?v=0.9.8",
+    "./assets/js/config.js": "./assets/js/config.js?v=0.9.8",
+    "./assets/js/configuratore3d.js": "./assets/js/configuratore3d.js?v=0.9.8",
+    "./assets/js/corpo3d.js": "./assets/js/corpo3d.js?v=0.9.8",
+    "./assets/js/diagnostica.js": "./assets/js/diagnostica.js?v=0.9.8",
+    "./assets/js/distretto3d.js": "./assets/js/distretto3d.js?v=0.9.8",
+    "./assets/js/editor.js": "./assets/js/editor.js?v=0.9.8",
+    "./assets/js/esame.js": "./assets/js/esame.js?v=0.9.8",
+    "./assets/js/esgar.js": "./assets/js/esgar.js?v=0.9.8",
+    "./assets/js/importa.js": "./assets/js/importa.js?v=0.9.8",
+    "./assets/js/inattivita.js": "./assets/js/inattivita.js?v=0.9.8",
+    "./assets/js/media.js": "./assets/js/media.js?v=0.9.8",
+    "./assets/js/nomodule.js": "./assets/js/nomodule.js?v=0.9.8",
+    "./assets/js/pagine.js": "./assets/js/pagine.js?v=0.9.8",
+    "./assets/js/progress.js": "./assets/js/progress.js?v=0.9.8",
+    "./assets/js/prova3d.js": "./assets/js/prova3d.js?v=0.9.8",
+    "./assets/js/referti.js": "./assets/js/referti.js?v=0.9.8",
+    "./assets/js/referto-modello.js": "./assets/js/referto-modello.js?v=0.9.8",
+    "./assets/js/render3d.js": "./assets/js/render3d.js?v=0.9.8",
+    "./assets/js/sb.js": "./assets/js/sb.js?v=0.9.8",
+    "./assets/js/scena3d.js": "./assets/js/scena3d.js?v=0.9.8",
+    "./assets/js/ui.js": "./assets/js/ui.js?v=0.9.8",
+    "./assets/js/zone.js": "./assets/js/zone.js?v=0.9.8"
   }
 }
 </script>
 <script src="vendor/supabase-js-2.119.2.umd.js"></script>
 <script src="vendor/qrcode-generator-1.4.4.js"></script>
-<script type="module" src="assets/js/app.js?v=0.9.7"></script>
+<script type="module" src="assets/js/app.js?v=0.9.8"></script>
 </body>
 </html>

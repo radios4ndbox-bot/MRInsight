@@ -23,6 +23,9 @@
   padding:2rem 1.8rem 1.6rem; box-shadow:0 24px 50px -30px rgba(15,26,43,.45);
 }
 .auth-card-larga{max-width:560px;}
+.dlg-codice{padding:0; border:0; background:transparent; max-width:calc(100vw - 32px);}
+.dlg-codice::backdrop{background:rgba(10,22,40,.45); backdrop-filter:blur(3px);}
+.dlg-codice .auth-card{width:380px; max-width:100%;}
 .auth-logo{width:96px; align-self:center; filter:drop-shadow(0 10px 26px rgba(47,125,225,.22));}
 .auth-logo svg{display:block; width:100%; height:auto;}
 .auth-icona{

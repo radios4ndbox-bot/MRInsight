@@ -17,7 +17,6 @@ const ROTTA_INIZIALE = 'progress';
 
 const stato = {
   dentro: false,          // sessione aal2 attiva
-  provaRls: null,         // esito del test RLS a livello aal1 (solo in memoria)
   registrazione: null,    // { factorId } durante una registrazione in corso
   approva: null,          // id della richiesta QR da approvare (telefono)
 };
@@ -197,8 +196,6 @@ async function suLogin(ev) {
     await auth.accedi(email, password);
     $('inPassword').value = '';
     inattivita.registraAttivita();
-    // prova di sicurezza: con la sola password il database deve rifiutare le scritture
-    stato.provaRls = await auth.provaRlsSenzaSecondoFattore().catch((e) => ({ esito: 'warn', dettaglio: messaggioErrore(e) }));
     await instrada();
   } catch (e) {
     messaggio('msgLogin', messaggioErrore(e), 'fail');
@@ -228,6 +225,71 @@ async function suMfa(ev) {
     await entra();
   } catch (e) {
     messaggio('msgMfa', messaggioErrore(e), 'fail');
+    scuoti(input);
+  } finally {
+    occupato(btn, false);
+  }
+}
+
+// ───────────────────────── codice per le impostazioni avanzate ─────────────────────────
+//
+// Per entrare basta la password (o il QR approvato dal telefono). Il codice dell'app
+// authenticator serve solo per le impostazioni avanzate: telefoni chiave, PC, authenticator,
+// «Esci da tutti i dispositivi». Una volta verificato vale per il resto della sessione (aal2).
+// Il database lo controlla da sé (migrazione 0008): qui si chiede il codice prima di provare.
+
+let codiceInCorso = null;
+
+/** true se la sessione ha già il codice o se lo si inserisce ora; false se si annulla. */
+async function secondoFattore(motivo) {
+  try {
+    const aal = await auth.livello();
+    if (aal.currentLevel === 'aal2') return true;
+    const { verificati } = await auth.fattori();
+    if (!verificati.length) {
+      toast('Serve un\'app authenticator: attivala in «App authenticator»', 'fail');
+      return false;
+    }
+    return await chiediCodice(verificati, motivo);
+  } catch (e) {
+    toast(messaggioErrore(e), 'fail');
+    return false;
+  }
+}
+
+function chiediCodice(verificati, motivo) {
+  const d = $('dlgCodice');
+  const sel = $('selFattoreAvanzate');
+  sel.replaceChildren(...verificati.map((f) => new Option(f.friendly_name || 'Authenticator', f.id)));
+  $('campoFattoreAvanzate').hidden = verificati.length < 2;
+  $('motivoCodice').textContent = motivo;
+  $('inCodiceAvanzate').value = '';
+  messaggio('msgCodice', '');
+  if (codiceInCorso) codiceInCorso(false);
+  d.showModal();
+  setTimeout(() => $('inCodiceAvanzate').focus(), 60);
+  return new Promise((risolvi) => {
+    codiceInCorso = (esito) => {
+      codiceInCorso = null;
+      if (d.open) d.close();
+      risolvi(esito);
+    };
+  });
+}
+
+async function suCodiceAvanzate(ev) {
+  ev.preventDefault();
+  const input = $('inCodiceAvanzate');
+  const codice = soloCifre(input.value);
+  if (codice.length !== 6) return scuoti(input);
+  const btn = $('btnVerificaAvanzate');
+  occupato(btn, true);
+  try {
+    await auth.verificaCodice($('selFattoreAvanzate').value, codice);
+    inattivita.registraAttivita();
+    if (codiceInCorso) codiceInCorso(true);
+  } catch (e) {
+    messaggio('msgCodice', messaggioErrore(e), 'fail');
     scuoti(input);
   } finally {
     occupato(btn, false);
@@ -391,7 +453,7 @@ async function caricaChiavi() {
   messaggio('msgChiavi', '');
   const lista = $('listaChiavi');
   try {
-    const [elenco, mia, aal] = await Promise.all([chiave.elencoChiavi(), chiave.sessioneQuestoDispositivo(), auth.livello()]);
+    const [elenco, mia] = await Promise.all([chiave.elencoChiavi(), chiave.sessioneQuestoDispositivo()]);
     const attive = elenco.filter((d) => !d.revocato);
     lista.replaceChildren(...attive.map((d) => rigaElenco({
       icona: ICONA_TELEFONO,
@@ -401,6 +463,7 @@ async function caricaChiavi() {
       onClick: async () => {
         // eslint-disable-next-line no-alert
         if (!window.confirm(`Revocare «${d.nome}»? Non potrà più approvare accessi né leggere i dati.`)) return;
+        if (!await secondoFattore(`Revocare la chiave «${d.nome}»`)) return;
         try { await chiave.revocaChiave(d.id); toast('Chiave revocata'); await caricaChiavi(); } catch (e) { messaggio('msgChiavi', messaggioErrore(e), 'fail'); }
       },
     })));
@@ -408,12 +471,10 @@ async function caricaChiavi() {
     b.className = `badge ${attive.length ? 'ok' : 'warn'}`;
     b.textContent = attive.length ? `${attive.length} ${attive.length === 1 ? 'chiave' : 'chiavi'}` : 'nessuna';
     const giaChiave = chiave.modoChiave || attive.some((d) => d.session_id === mia);
-    const puo = aal.currentLevel === 'aal2' && !giaChiave;
-    $('registraChiave').hidden = !puo;
+    $('registraChiave').hidden = giaChiave;
     const nota = $('notaChiave');
-    nota.hidden = puo;
-    nota.textContent = giaChiave ? 'Questo dispositivo è una chiave: resta collegato e approva i QR.'
-      : 'Per registrare un telefono, aprilo sul telefono e accedi con email, password e codice («Altri metodi»).';
+    nota.hidden = !giaChiave;
+    nota.textContent = 'Questo dispositivo è una chiave: resta collegato e approva i QR.';
   } catch (e) {
     const manca = e && (e.code === 'PGRST205' || e.code === '42P01');
     messaggio('msgChiavi', manca ? 'Database da aggiornare: esegui supabase/migrations/0004_accesso_qr.sql nel SQL Editor.' : messaggioErrore(e), 'fail');
@@ -422,6 +483,7 @@ async function caricaChiavi() {
 
 async function suRegistraChiave() {
   const btn = $('btnRegistraChiave');
+  if (!await secondoFattore('Registrare questo dispositivo come chiave')) return;
   occupato(btn, true);
   try {
     await chiave.registraChiave($('inNomeChiave').value.trim() || 'Telefono');
@@ -445,6 +507,7 @@ async function caricaPc() {
       info: `entrato ${quando(p.creato)} · scade ${quando(p.scade)}`,
       pulsante: 'Chiudi',
       onClick: async () => {
+        if (!await secondoFattore(`Chiudere l'accesso di «${p.info || 'PC'}»`)) return;
         try { await chiave.chiudiPc(p.session_id); toast('Accesso del PC chiuso'); await caricaPc(); } catch (e) { toast(messaggioErrore(e), 'fail'); }
       },
     })));
@@ -482,10 +545,20 @@ async function caricaStato() {
   const { data: { user } } = await sb.auth.getUser();
 
   const aal = await auth.livello();
-  const forte = aal.currentLevel === 'aal2' || await chiave.accessoForte();
+  const forte = await chiave.accessoForte();
+  // metodi usati per entrare (campo «amr» del token): password, totp, otp (QR del telefono)
+  let metodi = [];
+  try {
+    const { data: { session } } = await sb.auth.getSession();
+    const p = JSON.parse(atob(session.access_token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
+    metodi = (p.amr || []).map((m) => m.method);
+  } catch (_) { metodi = []; }
+  const chiaveQui = chiave.modoChiave ? ' · questo dispositivo è la chiave' : '';
   esiti.push(rigaControllo(lista, 'Accesso abilitato', forte ? 'ok' : 'fail',
-    aal.currentLevel === 'aal2' ? `password + TOTP${chiave.modoChiave ? ' · questo dispositivo è la chiave' : ''}`
-      : forte ? 'approvato dal telefono (vale al massimo 12 ore)' : `livello ${aal.currentLevel}`));
+    !forte ? 'il database non riconosce questa sessione: esci e rientra'
+      : aal.currentLevel === 'aal2' ? `password + codice dell'authenticator${chiaveQui}`
+        : metodi.includes('password') ? `password${chiaveQui}`
+          : 'approvato dal telefono (vale al massimo 12 ore)'));
 
   const { verificati } = await auth.fattori();
   esiti.push(rigaControllo(lista, 'Dispositivi registrati', verificati.length >= 2 ? 'ok' : 'warn',
@@ -504,10 +577,13 @@ async function caricaStato() {
   esiti.push(rigaControllo(lista, 'Storage immagini', st.error ? 'warn' : 'ok',
     st.error ? `bucket «media»: ${messaggioErrore(st.error)}` : 'bucket privato «media» accessibile'));
 
-  if (stato.provaRls) {
-    esiti.push(rigaControllo(lista, 'RLS senza secondo fattore', stato.provaRls.esito, stato.provaRls.dettaglio));
+  const avanzate = await sb.rpc('accesso_avanzato');
+  if (avanzate.error) {
+    esiti.push(rigaControllo(lista, 'Impostazioni avanzate', 'warn',
+      ['PGRST202', '42883'].includes(avanzate.error.code) ? 'database da aggiornare: esegui supabase/migrations/0008_secondo_fattore_solo_avanzate.sql' : messaggioErrore(avanzate.error)));
   } else {
-    esiti.push(rigaControllo(lista, 'RLS senza secondo fattore', 'skip', 'verificata solo al momento del login con password'));
+    esiti.push(rigaControllo(lista, 'Impostazioni avanzate', avanzate.data ? 'ok' : 'skip',
+      avanzate.data ? 'codice dell\'authenticator verificato in questa sessione' : 'protette: chiedono il codice dell\'authenticator'));
   }
 
   const b = $('badgeStato');
@@ -546,7 +622,8 @@ async function caricaFattori() {
 
 async function rimuovi(f) {
   // eslint-disable-next-line no-alert
-  if (!window.confirm(`Rimuovere «${f.friendly_name || 'Authenticator'}»? Non potrai più usarlo per accedere.`)) return;
+  if (!window.confirm(`Rimuovere «${f.friendly_name || 'Authenticator'}»? Non potrai più usarlo per le impostazioni avanzate.`)) return;
+  if (!await secondoFattore(`Rimuovere l'authenticator «${f.friendly_name || 'Authenticator'}»`)) return;
   try {
     await auth.rimuoviFattore(f.id);
     toast('Dispositivo rimosso');
@@ -569,6 +646,8 @@ async function avviaNuovoFattore() {
   const nome = $('inNomeFattore').value.trim();
   if (!nome) return scuoti($('inNomeFattore'));
   messaggio('msgFattori', '');
+  const { verificati } = await auth.fattori().catch(() => ({ verificati: [] }));
+  if (verificati.length && !await secondoFattore('Aggiungere un nuovo authenticator')) return;
   try {
     const dati = await auth.iniziaRegistrazione(nome);
     stato.registrazione = { factorId: dati.factorId };
@@ -605,7 +684,6 @@ async function esci(scope = 'local', motivo = '', chiesto = false) {
   }
   if (stato.registrazione) await auth.annullaRegistrazione(stato.registrazione.factorId);
   stato.registrazione = null;
-  stato.provaRls = null;
   // prima di chiudere la sessione salva la pagina di appunti aperta
   if (stato.dentro) { try { await salvaInSospeso(); await salvaRefertoInSospeso(); } catch (_) { /* si esce comunque */ } }
   chiudiSessioneEsgar();
@@ -644,6 +722,13 @@ function collega() {
   $('btnAltriMetodi').addEventListener('click', () => mostraPannelloLogin('password'));
   $('btnTornaQr').addEventListener('click', () => mostraPannelloLogin('qr'));
   $('btnRegistraChiave').addEventListener('click', suRegistraChiave);
+  $('formCodiceAvanzate').addEventListener('submit', suCodiceAvanzate);
+  $('btnAnnullaCodice').addEventListener('click', () => { if (codiceInCorso) codiceInCorso(false); });
+  $('dlgCodice').addEventListener('cancel', () => { if (codiceInCorso) codiceInCorso(false); });
+  $('inCodiceAvanzate').addEventListener('input', (e) => {
+    e.target.value = soloCifre(e.target.value);
+    if (e.target.value.length === 6) $('formCodiceAvanzate').requestSubmit();
+  });
   $('btnScegliImporta').addEventListener('click', () => $('fileImporta').click());
   $('fileImporta').addEventListener('change', suFileImporta);
   $('btnImporta').addEventListener('click', suImporta);
@@ -662,7 +747,9 @@ function collega() {
     if (a.dataset.azione === 'annulla-login' || a.dataset.azione === 'esci-locale') esci('local', '', a.dataset.azione === 'esci-locale');
     if (a.dataset.azione === 'esci-ovunque') {
       // eslint-disable-next-line no-alert
-      if (window.confirm('Chiudere tutte le sessioni aperte, su ogni dispositivo? Anche il telefono chiave andrà registrato di nuovo.')) esci('global', '', true);
+      if (window.confirm('Chiudere tutte le sessioni aperte, su ogni dispositivo? Anche il telefono chiave andrà registrato di nuovo.')) {
+        secondoFattore('Uscire da tutti i dispositivi').then((ok) => { if (ok) esci('global', '', true); });
+      }
     }
   });
   window.addEventListener('hashchange', suRotta);

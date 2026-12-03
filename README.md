@@ -4,13 +4,13 @@ Hub web personale per la risonanza magnetica: pre-referti, protocolli, appunti e
 
 - **Frontend statico** (GitHub Pages): HTML, CSS e JavaScript senza build.
 - **Supabase** per autenticazione, database e immagini.
-- **Nessun contenuto privato nel repository**: qui c'è solo il codice. I contenuti stanno in Supabase, protetti da RLS e secondo fattore (aal2).
+- **Nessun contenuto privato nel repository**: qui c'è solo il codice. I contenuti stanno in Supabase, protetti da RLS (solo le proprie righe, solo con un accesso valido; il codice dell'authenticator per le impostazioni avanzate).
 - **Nessun dato paziente**: si salvano solo modelli generici. Il referto compilato resta nel browser e si copia nel PACS.
 
 ## Struttura
 
 ```
-index.html                 app: accesso, TOTP, area privata
+index.html                 app: accesso, codice per le impostazioni avanzate, area privata
 test.html                  diagnostica di rete (fase 1)
 assets/css/                stile StructuRad in blu
 assets/js/config.js        URL progetto + chiave PUBLISHABLE (pubblici)
@@ -34,7 +34,8 @@ supabase/functions/        Edge Function «accesso-qr» (accesso con QR)
 5. ✅ MRI reports: pre-referti modificabili per esame (scelte, misure, sì/no, testo libero) che compongono il testo da copiare nel PACS
 6. Collegamenti ⓘ dal pre-referto agli appunti
 7. Backup: esportazione completa, immagini comprese
-8. ✅ Accesso con QR approvato dal telefono (TOTP solo per emergenza)
+8. ✅ Accesso con QR approvato dal telefono
+9. ✅ Secondo fattore solo per le impostazioni avanzate (migrazione 0008)
 
 ## Creare il progetto Supabase
 
@@ -51,7 +52,7 @@ supabase/functions/        Edge Function «accesso-qr» (accesso con QR)
 2. Inserisci URL e chiave publishable in `assets/js/config.js`, poi pubblica.
 3. Apri il sito e accedi con email e password. Al primo accesso MRInsight chiede di registrare l'app authenticator: inquadri il QR e inserisci il codice.
 4. Vai in **Sicurezza → Aggiungi dispositivo** e registra un **secondo** dispositivo, per esempio un tablet o un secondo telefono. In alternativa stampa la chiave mostrata sotto il QR e conservala in un luogo sicuro.
-5. In **Esami → Stato dell'accesso** tutte le voci devono essere verdi, compresa *RLS senza secondo fattore*.
+5. In **Esami → Stato dell'accesso** tutte le voci devono essere verdi, tranne *Impostazioni avanzate*, che resta grigia finché non si inserisce il codice.
 6. **Actions → Keep-alive Supabase → Run workflow**: verifica che il ping funzioni.
 
 ### Migrazione 0002: zone degli esami
@@ -74,8 +75,8 @@ La funzione usa la chiave secret che Supabase le fornisce da solo come variabile
 
 **3. Registra il telefono come chiave** (una volta sola):
 1. sul telefono apri il sito **nel browser che si apre quando inquadri un QR** (Safari su iPhone, di solito Chrome su Android);
-2. accedi con email, password e codice dell'app authenticator;
-3. **Sicurezza → Telefono come chiave → Registra questo dispositivo come chiave**.
+2. accedi con email e password;
+3. **Sicurezza → Telefono come chiave → Registra questo dispositivo come chiave**, poi il codice dell'app authenticator.
 
 Da quel momento il telefono resta collegato. Proteggilo con il blocco schermo: è la tua chiave.
 
@@ -86,11 +87,19 @@ Come funziona:
 - l'Edge Function verifica che chi approva sia un telefono registrato e non revocato, poi crea per il PC una sessione nuova e la registra in `sessioni_approvate`;
 - l'accesso di un PC vale al massimo 12 ore, oltre al logout per inattività e alla chiusura della scheda;
 - in **Sicurezza** vedi i PC collegati (con «Chiudi») e le chiavi (con «Revoca»); una chiave revocata non approva più e non legge più i dati;
-- email, password e TOTP restano come metodo di emergenza («Altri metodi») e servono per registrare un nuovo telefono.
+- email e password restano come metodo alternativo («Altri metodi»); per registrare un nuovo telefono serve anche il codice dell'app authenticator.
+
+### Migrazione 0008: secondo fattore solo per le impostazioni avanzate
+
+Incolla `supabase/migrations/0008_secondo_fattore_solo_avanzate.sql` nel SQL Editor e premi **Run**.
+- **Per entrare** (MRInsight, Sketch, tool ESGAR) bastano email e password, oppure il QR approvato dal telefono.
+- **Il codice dell'app authenticator** si chiede solo per le impostazioni avanzate, in **Sicurezza**: registrare o revocare un telefono chiave, chiudere l'accesso di un PC, aggiungere o rimuovere un authenticator, «Esci da tutti i dispositivi». Una volta inserito vale per il resto della sessione.
+- Il database lo controlla da sé: con la sola password le modifiche a chiavi e PC vengono rifiutate (`private.secondo_fattore_verificato()`, `public.accesso_avanzato()`).
+- Prima di eseguire la 0008 le app continuano a chiedere il codice all'ingresso, come prima.
 
 ### Migrazione 0006: StructuRad Sketch
 
-Incolla `supabase/migrations/0006_sketch.sql` nel SQL Editor e premi **Run**. Crea le tabelle `sketch_note` (le note scritte in reparto con l'app Sketch) e `sketch_bozze` (le bozze create da Claude, da rivedere e pubblicare qui). Stesse protezioni delle altre tabelle: solo le proprie righe e solo con secondo fattore. Le bozze le crea solo l'Edge Function `sketch-bozza`; da qui si può solo cambiarne lo stato, collegarle alla pagina pubblicata o eliminarle.
+Incolla `supabase/migrations/0006_sketch.sql` nel SQL Editor e premi **Run**. Crea le tabelle `sketch_note` (le note scritte in reparto con l'app Sketch) e `sketch_bozze` (le bozze create da Claude, da rivedere e pubblicare qui). Stesse protezioni delle altre tabelle: solo le proprie righe e solo con un accesso valido. Le bozze le crea solo l'Edge Function `sketch-bozza`; da qui si può solo cambiarne lo stato, collegarle alla pagina pubblicata o eliminarle.
 
 **Migrazione 0007: bozze a mano.** Incolla `supabase/migrations/0007_sketch_bozze_manuali.sql` e premi **Run**. Permette all'app Sketch di salvare le bozze ottenute con il copia e incolla nell'app Claude (fase 1, senza API e senza costi), ma solo con `modello = 'manuale'`.
 
@@ -111,7 +120,7 @@ node tools/versiona.mjs <versione>
 
 **Accesso automatico** (`accessoStructuRad: true` in `STRUMENTI`, codice in `assets/js/esgar.js`): il tool entra da solo, senza il QR del telefono, anche in una finestra nuova.
 - Il profilo (titolo, nome, cognome) sta nei metadati dell'account Supabase (`user_metadata`). Se manca, il clic sul tool apre prima un piccolo modulo; l'icona accanto al tool («Nome sui referti») lo modifica.
-- Il tool sta sulla stessa origine di MRInsight: quando si entra in MRInsight (password + secondo fattore) MRInsight scrive in `localStorage` la sessione del tool (`structurad.esgar.sessione`, `fonte: 'structurad'`) con il profilo; il tool la legge in ogni finestra. L'id del profilo è fisso: `op-` + i primi 12 caratteri dell'id dell'account.
+- Il tool sta sulla stessa origine di MRInsight: quando si entra in MRInsight MRInsight scrive in `localStorage` la sessione del tool (`structurad.esgar.sessione`, `fonte: 'structurad'`) con il profilo; il tool la legge in ogni finestra. L'id del profilo è fisso: `op-` + i primi 12 caratteri dell'id dell'account.
 - La sessione scade dopo 1 ora senza attività (in MRInsight o nel tool), al massimo dopo 12 ore, e si toglie quando si esce da MRInsight (anche per inattività o da un altro dispositivo): il tool esce in ogni finestra.
 - Non dà i diritti di amministratore del tool (servono ancora il telefono e il suo codice dispositivo) e non dà accesso ai dati: quelli restano protetti dalla RLS.
 - Il tool sulla stessa origine può leggere i dati del browser di MRInsight: è accettabile perché è codice dell'autore, senza script esterni, ma ogni aggiornamento della copia va fatto solo dal repository del tool.
@@ -126,10 +135,11 @@ node tools/versiona.mjs <versione>
 
 - Ogni tabella ha due policy:
   - una **permissiva**: solo le righe con `user_id = auth.uid()`;
-  - una **restrittiva**: solo con `aal2`, cioè password più TOTP verificato.
-- Con la sola password il database non restituisce né accetta nulla.
+  - una **restrittiva**: solo con un accesso valido (`private.is_strong_auth()`).
+- Senza login il database non restituisce né accetta nulla.
 - Lo stesso vale per il bucket privato `media`: i file sono in `<user_id>/…`.
-- Il controllo è in un'unica funzione, `private.is_strong_auth()`: accetta le sessioni aal2 (password + TOTP, se non appartengono a una chiave revocata) e quelle dei PC approvati dal telefono, non scadute.
+- Il controllo è in un'unica funzione, `private.is_strong_auth()` (dalla 0008): accetta le sessioni entrate con la password (campo `amr` del token) e quelle dei PC approvati dal telefono, non chiuse e non scadute; mai quelle di una chiave revocata.
+- Le impostazioni avanzate (revocare o eliminare una chiave, chiudere un PC) hanno una policy restrittiva in più: solo con `aal2`, cioè password più codice dell'authenticator. Registrare un telefono come chiave chiede `aal2` dalla 0004.
 - Il ruolo `anon` non ha accesso a nessuna tabella. Dal browser senza login si possono chiamare solo `ping()`, che restituisce l'ora, e l'Edge Function `accesso-qr` per creare una richiesta di accesso (massimo 30 al minuto).
 - Supabase non permette di registrare un nuovo fattore con la sola password se ne esiste già uno verificato.
 
@@ -140,7 +150,7 @@ node tools/versiona.mjs <versione>
 | Telefono perso, secondo dispositivo disponibile | Accedi con il secondo dispositivo, poi Sicurezza → rimuovi quello perso e registra il nuovo telefono. |
 | Nessun dispositivo, ma hai la chiave stampata | Aggiungila a una nuova app authenticator: genera gli stessi codici. |
 | Nessun dispositivo e nessuna chiave | Accedi a supabase.com (usa i recovery codes dell'account se serve) → SQL Editor → `delete from auth.mfa_factors where user_id = (select id from auth.users where email = 'TUA_EMAIL');`. Al login successivo registri un nuovo fattore. Fallo subito dopo aver eseguito la query. |
-| Password dimenticata | SQL Editor → `update auth.users set encrypted_password = extensions.crypt('NUOVA_PASSWORD', extensions.gen_salt('bf')) where email = 'TUA_EMAIL';`. Il secondo fattore resta comunque necessario. Il reset via email arriverà in una fase successiva. |
+| Password dimenticata | SQL Editor → `update auth.users set encrypted_password = extensions.crypt('NUOVA_PASSWORD', extensions.gen_salt('bf')) where email = 'TUA_EMAIL';`. Il reset via email arriverà in una fase successiva. |
 
 ## Nuova versione (cache dei browser)
 

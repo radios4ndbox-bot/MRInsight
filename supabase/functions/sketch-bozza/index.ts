@@ -5,7 +5,7 @@
 //   → { bozza: { id, titolo, kind, content, ... } }
 //
 // Regole:
-//   • chi chiama deve avere una sessione con secondo fattore (public.accesso_forte());
+//   • chi chiama deve avere un accesso valido (public.accesso_forte());
 //   • le note si leggono con il token di chi chiama, quindi passano dalla RLS;
 //   • 1–10 note, stessa metodica e stesso distretto;
 //   • al massimo MAX_BOZZE_GIORNO bozze nelle ultime 24 ore;

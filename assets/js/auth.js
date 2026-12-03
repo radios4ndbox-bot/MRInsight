@@ -88,20 +88,3 @@ export async function esci(scope = 'local') {
   }
 }
 
-/**
- * Prova che la RLS blocchi chi ha solo la password (aal1):
- * un inserimento deve essere rifiutato. Va chiamata PRIMA del codice TOTP.
- */
-export async function provaRlsSenzaSecondoFattore() {
-  const { data, error } = await sb.from('exams')
-    .insert({ slug: 'verifica-rls', title: 'verifica RLS' })
-    .select('id');
-  if (error) {
-    if (error.code === '42501') return { esito: 'ok', dettaglio: 'con la sola password il database rifiuta le scritture' };
-    if (error.code === 'PGRST205' || error.code === '42P01') return { esito: 'warn', dettaglio: 'tabelle assenti: esegui la migrazione SQL 0001' };
-    return { esito: 'warn', dettaglio: `risposta inattesa: ${error.code || ''} ${error.message}` };
-  }
-  // non dovrebbe mai succedere: si ripulisce e si segnala
-  if (data && data[0]) await sb.from('exams').delete().eq('id', data[0].id);
-  return { esito: 'fail', dettaglio: 'ATTENZIONE: scrittura riuscita senza secondo fattore — la policy restrittiva manca' };
-}
