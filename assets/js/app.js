@@ -8,7 +8,8 @@ import { inserisciLogo, ICONE, copiaTesto } from './ui.js';
 import { apriProgress, salvaInSospeso } from './progress.js';
 import * as chiave from './chiave.js';
 import * as importazione from './importa.js';
-import { apriReports, salvaRefertoInSospeso, chiudiStrumentiPerUscita } from './referti.js';
+import { apriReports, salvaRefertoInSospeso } from './referti.js';
+import { apriSessioneEsgar, chiudiSessioneEsgar } from './esgar.js';
 
 const $ = (id) => document.getElementById(id);
 const ROTTE_PRIVATE = ['progress', 'reports', 'sicurezza'];
@@ -109,7 +110,6 @@ async function instrada() {
 
 function vaiAlLogin(msg = '', tipo = '') {
   stato.dentro = false;
-  chiudiStrumentiPerUscita();
   inattivita.ferma();
   $('bannerInattivita').hidden = true;
   if (location.hash) history.replaceState(null, '', location.pathname);
@@ -295,6 +295,7 @@ async function mostraPrimaRegistrazione() {
 
 async function entra() {
   stato.dentro = true;
+  await apriSessioneEsgar();          // il tool ESGAR (retto/) si apre già con il nome dell'account
   if (!chiave.modoChiave) inattivita.avvia({
     avviso: (s) => { $('bannerInattivita').hidden = false; $('secondiInattivita').textContent = s; $('pillSessione').classList.add('scade'); },
     ripreso: () => { $('bannerInattivita').hidden = true; $('pillSessione').classList.remove('scade'); },
@@ -607,6 +608,7 @@ async function esci(scope = 'local', motivo = '', chiesto = false) {
   stato.provaRls = null;
   // prima di chiudere la sessione salva la pagina di appunti aperta
   if (stato.dentro) { try { await salvaInSospeso(); await salvaRefertoInSospeso(); } catch (_) { /* si esce comunque */ } }
+  chiudiSessioneEsgar();
   try {
     await auth.esci(scope);
   } catch (_) { /* la sessione locale è comunque cancellata */ }
@@ -670,6 +672,7 @@ function collega() {
     sb.auth.onAuthStateChange((evento) => {
       // es. token revocato da «Esci da tutti i dispositivi» su un altro PC
       if (evento === 'SIGNED_OUT' && stato.dentro) {
+        chiudiSessioneEsgar();
         inattivita.azzera();
         sessionStorage.clear();
         try { localStorage.removeItem('mrinsight-auth'); localStorage.removeItem('mrinsight.chiave'); } catch (_) { /* niente */ }

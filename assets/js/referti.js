@@ -7,13 +7,14 @@ import { sb, messaggioErrore } from './sb.js';
 import { ZONE, zonaDa } from './zone.js';
 import { copiaTesto } from './ui.js';
 import { STRUMENTI } from './config.js';
-import * as inattivita from './inattivita.js';
+import * as esgar from './esgar.js';
 import * as db from './pagine.js';
 import { TIPI_CAMPO, bloccoVuoto, normalizza, valoriIniziali, componi } from './referto-modello.js';
 
 const $ = (id) => document.getElementById(id);
 const RITARDO_MS = 1000;
 const ICONE = {
+  persona: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>',
   piu: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
   referto: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></svg>',
   su: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg>',
@@ -89,82 +90,24 @@ window.addEventListener('beforeunload', (e) => { if (st.sporco) { salva(); e.pre
 // ───────────────────────── elenco a sinistra ─────────────────────────
 
 // ───────────────────────── strumenti esterni (es. RM retto · ESGAR) ─────────────────────────
+//
+// Gli strumenti si aprono a pagina intera (stessa scheda). Con l'accesso StructuRad
+// (accessoStructuRad) il tool entra da solo con il profilo dell'account: vedi esgar.js.
+// La vista «strumento» serve solo a scrivere il nome che il tool mette sui referti.
 
 let strumentoAperto = null;
-let timerAttivitaStrumento = null;
 
-// ── accesso automatico: il tool nel riquadro riceve il profilo dell'account ──
-// Il profilo (titolo, nome, cognome) sta nei metadati dell'utente Supabase. Il tool
-// chiede l'accesso con «esgar:pronto»; rispondo solo al riquadro aperto e solo
-// all'origine del tool. L'id del profilo è fisso e deriva dall'id dell'account.
-const TITOLI_PROFILO = ['Dr.', 'Dr.ssa', ''];
-let profiloAccount = null;          // { id, nome, cognome, titolo } oppure null
-
-const origineDi = (url) => { try { return new URL(url).origin; } catch (_) { return ''; } };
-const strumentoCorrente = () => STRUMENTI.find((x) => x.id === strumentoAperto) || null;
-
-async function leggiProfilo() {
-  const { data } = await sb.auth.getSession();
-  const u = data && data.session && data.session.user;
-  if (!u) return null;
-  const m = u.user_metadata || {};
-  const nome = typeof m.nome === 'string' ? m.nome.trim() : '';
-  const cognome = typeof m.cognome === 'string' ? m.cognome.trim() : '';
-  const titolo = TITOLI_PROFILO.includes(m.titolo) ? m.titolo : 'Dr.';
-  if (!nome || !cognome) return null;
-  return { id: `op-${u.id.replace(/-/g, '').slice(0, 12)}`, nome, cognome, titolo };
-}
-
-const nomeCortese = (p) => (p.titolo ? `${p.titolo} ${p.cognome}` : `${p.nome} ${p.cognome}`);
-
-function inviaAccesso() {
-  const s = strumentoCorrente();
-  const cornice = $('corniceStrumento');
-  if (!s || !s.accessoStructuRad || !profiloAccount || !cornice.contentWindow) return;
-  cornice.contentWindow.postMessage({ tipo: 'structurad:accesso', app: 'MRInsight', profilo: profiloAccount }, origineDi(s.url));
-}
-
-window.addEventListener('message', (e) => {
-  const s = strumentoCorrente();
-  const cornice = $('corniceStrumento');
-  if (!s || !s.accessoStructuRad || !cornice || e.source !== cornice.contentWindow || e.origin !== origineDi(s.url)) return;
-  if (e.data && e.data.tipo === 'esgar:pronto') inviaAccesso();
-});
-
-function mostraFormProfilo(apri, puoAnnullare = false) {
-  const f = $('formProfiloStrumento');
-  f.hidden = !apri;
+function mostraFormProfilo(p) {
   $('msgProfiloStrumento').hidden = true;
-  $('btnAnnullaProfilo').hidden = !puoAnnullare;
-  if (!apri) return;
-  const p = profiloAccount;
   $('selTitoloProfilo').value = p ? p.titolo : 'Dr.';
   $('inNomeProfilo').value = p ? p.nome : '';
   $('inCognomeProfilo').value = p ? p.cognome : '';
   setTimeout(() => $('inNomeProfilo').focus(), 50);
 }
 
-function disegnaChi() {
-  const s = strumentoCorrente();
-  const visibile = !!(s && s.accessoStructuRad && profiloAccount && $('formProfiloStrumento').hidden);
-  $('chiStrumento').hidden = !visibile;
-  if (visibile) $('nomeStrumento').textContent = nomeCortese(profiloAccount);
-}
-
-/** Carica il tool nel riquadro; con l'accesso automatico solo quando c'è il profilo. */
-function caricaCornice(s, forza = false) {
-  const cornice = $('corniceStrumento');
-  const pronto = !s.accessoStructuRad || !!profiloAccount;
-  $('boxCorniceStrumento').hidden = !pronto;
-  if (!pronto) return;
-  if (forza || cornice.dataset.strumento !== s.id) {
-    cornice.dataset.strumento = s.id;
-    cornice.src = s.url;
-  }
-}
-
 async function salvaProfilo(ev) {
   ev.preventDefault();
+  const s = STRUMENTI.find((x) => x.id === strumentoAperto);
   const nome = $('inNomeProfilo').value.trim().replace(/\s+/g, ' ');
   const cognome = $('inCognomeProfilo').value.trim().replace(/\s+/g, ' ');
   const titolo = $('selTitoloProfilo').value;
@@ -177,37 +120,25 @@ async function salvaProfilo(ev) {
   const btn = $('btnSalvaProfilo');
   btn.disabled = true;
   try {
-    const { error } = await sb.auth.updateUser({ data: { nome, cognome, titolo: TITOLI_PROFILO.includes(titolo) ? titolo : '' } });
+    const { error } = await sb.auth.updateUser({ data: { nome, cognome, titolo: esgar.TITOLI.includes(titolo) ? titolo : '' } });
     if (error) throw error;
-    profiloAccount = await leggiProfilo();
-    mostraFormProfilo(false);
-    const s = strumentoCorrente();
-    if (s) {
-      const cornice = $('corniceStrumento');
-      if (cornice.dataset.strumento === s.id && cornice.src) inviaAccesso();   // il tool è già aperto: aggiorno il nome
-      caricaCornice(s);
-    }
-    disegnaChi();
-    st.avvisa('Nome salvato');
+    await esgar.apriSessioneEsgar();
+    if (s) location.assign(s.url);
   } catch (e) {
     msg.textContent = messaggioErrore(e);
     msg.className = 'avviso fail'; msg.hidden = false;
-  } finally {
     btn.disabled = false;
   }
 }
 
-/** All'uscita da MRInsight: il tool esce e il riquadro si svuota (anche un referto a metà). */
-export function chiudiStrumentiPerUscita() {
-  const cornice = document.getElementById('corniceStrumento');
-  if (!cornice) return;
-  const s = STRUMENTI.find((x) => x.id === cornice.dataset.strumento);
-  try { if (s && cornice.contentWindow) cornice.contentWindow.postMessage({ tipo: 'structurad:esci' }, origineDi(s.url)); } catch (_) { /* niente */ }
-  cornice.removeAttribute('src');
-  delete cornice.dataset.strumento;
-  profiloAccount = null;
-  strumentoAperto = null;
-  clearInterval(timerAttivitaStrumento);
+/** Collegamento a uno strumento: a pagina intera; senza nome sull'account prima il modulo. */
+export function collegaStrumento(a, s) {
+  a.href = s.url;
+  a.addEventListener('click', (e) => {
+    if (!s.accessoStructuRad || esgar.profiloNoto() || e.ctrlKey || e.metaKey || e.shiftKey || e.button) return;
+    e.preventDefault();
+    location.hash = `#/reports/strumento/${s.id}`;
+  });
 }
 
 function disegnaStrumenti() {
@@ -215,29 +146,41 @@ function disegnaStrumenti() {
   if (!STRUMENTI.length) { box.replaceChildren(); return; }
   const titolo = el('div', 'referti-zona-nome', 'Strumenti');
   box.replaceChildren(titolo, ...STRUMENTI.map((s) => {
-    const a = el('a', `albero-voce referti-voce strumento-voce${strumentoAperto === s.id ? ' attiva' : ''}`);
-    a.href = `#/reports/strumento/${s.id}`;
+    const riga = el('div', `albero-voce referti-voce strumento-voce${strumentoAperto === s.id ? ' attiva' : ''}`);
+    const a = el('a', 'albero-link');
+    collegaStrumento(a, s);
+    a.title = `Apri ${s.nome} a pagina intera`;
     a.innerHTML = '<span class="albero-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></span>';
     a.appendChild(el('span', 'albero-titolo', s.nome));
-    return a;
+    riga.appendChild(a);
+    if (s.accessoStructuRad) {
+      const nome = el('a', 'albero-azione');
+      nome.href = `#/reports/strumento/${s.id}`;
+      nome.title = 'Nome sui referti';
+      nome.setAttribute('aria-label', nome.title);
+      nome.innerHTML = ICONE.persona;
+      const az = el('span', 'albero-azioni referti-azioni');
+      az.appendChild(nome);
+      riga.appendChild(az);
+    }
+    return riga;
   }));
 }
 
 function chiudiStrumento() {
   strumentoAperto = null;
-  clearInterval(timerAttivitaStrumento);
   $('strumentoAperto').hidden = true;
 }
 
 async function mostraStrumento(id) {
   const s = STRUMENTI.find((x) => x.id === id);
-  if (!s) { vai(null); return; }
+  if (!s || !s.accessoStructuRad) { if (s) location.assign(s.url); else vai(null); return; }
+  strumentoAperto = id;
   $('refertoVuoto').hidden = true;
   $('refertoAperto').hidden = true;
   $('strumentoAperto').hidden = false;
   $('titoloStrumento').textContent = s.nome;
-  $('descrStrumento').textContent = s.descr;
-  $('lnkStrumentoNuova').href = s.url;
+  $('lnkStrumentoApri').href = s.url;
   const box = $('bricioleStrumento');
   box.replaceChildren();
   const z = zonaDa(s.zona);
@@ -245,23 +188,12 @@ async function mostraStrumento(id) {
     if (i) box.appendChild(el('span', 'briciole-sep', '/'));
     if (h) { const a = el('a', '', t); a.href = h; box.appendChild(a); } else box.appendChild(el('span', '', t));
   });
-  const cornice = $('corniceStrumento');
-  strumentoAperto = id;
-  if (s.accessoStructuRad) {
-    try { profiloAccount = await leggiProfilo(); } catch (_) { profiloAccount = null; }
-    if (strumentoAperto !== id) return;                  // nel frattempo si è andati altrove
-    if (!profiloAccount) mostraFormProfilo(true);
-    else if (!$('formProfiloStrumento').hidden && $('btnAnnullaProfilo').hidden) mostraFormProfilo(false);
-  } else {
-    mostraFormProfilo(false);
-  }
-  caricaCornice(s);
-  disegnaChi();
-  // il lavoro dentro il riquadro non arriva alla pagina: finché il riquadro ha il fuoco conta come attività
-  clearInterval(timerAttivitaStrumento);
-  timerAttivitaStrumento = setInterval(() => {
-    if (document.activeElement === cornice && document.visibilityState === 'visible') inattivita.registraAttivita();
-  }, 10000);
+  let p = null;
+  try { p = await esgar.profiloAccount(); } catch (_) { p = null; }
+  if (strumentoAperto !== id) return;                    // nel frattempo si è andati altrove
+  $('lnkStrumentoApri').hidden = !p;
+  $('btnSalvaProfilo').disabled = false;
+  mostraFormProfilo(p);
   disegnaStrumenti();
   disegnaElenco();
 }
@@ -597,8 +529,6 @@ async function apri(id) {
 function prepara() {
   st.preparato = true;
   $('formProfiloStrumento').addEventListener('submit', salvaProfilo);
-  $('btnNomeStrumento').addEventListener('click', () => { mostraFormProfilo(true, true); disegnaChi(); });
-  $('btnAnnullaProfilo').addEventListener('click', () => { mostraFormProfilo(false); disegnaChi(); });
   $('modoReferto').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b && st.aperto) impostaModo(b.dataset.modo); });
   $('btnCopiaReferto').addEventListener('click', async () => {
     const t = componi(st.aperto.modello, st.valori);

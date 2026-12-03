@@ -14,19 +14,19 @@ export const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_AQsLs05zBJt1h9anRyaHDQ_p
 export const APP = {
   nome: 'MRInsight',
   firma: 'by StructuRad',
-  versione: '0.9.6',
+  versione: '0.9.7',
 };
 
-// Strumenti esterni integrati in MRI reports (si aprono in un riquadro dentro MRInsight).
-// Devono funzionare tutto nel browser, senza raccogliere dati: l'indirizzo va anche nella CSP (frame-src) di index.html.
+// Strumenti esterni di MRI reports: si aprono a pagina intera, nella stessa scheda.
+// ESGAR è una copia del repository Tool-beta-RM-Rectal nella cartella retto/ (tools/aggiorna-retto.mjs).
 export const STRUMENTI = [
   {
     id: 'esgar-retto',
     nome: 'RM retto · ESGAR',
     descr: 'Referto strutturato del carcinoma del retto (staging e restaging) secondo le raccomandazioni ESGAR.',
     zona: 'pelvi',
-    url: 'https://radios4ndbox-bot.github.io/Tool-beta-RM-Rectal/',
-    // il tool riceve il profilo dell'account (nome, cognome, titolo) ed entra senza telefono
+    url: './retto/',
+    // il tool entra con il profilo dell'account (nome, cognome, titolo), senza telefono: vedi esgar.js
     accessoStructuRad: true,
   },
 ];

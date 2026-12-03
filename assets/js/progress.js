@@ -10,6 +10,7 @@ import { sb, messaggioErrore } from './sb.js';
 import { ZONE, zonaDa } from './zone.js';
 import { apriEsame, salvaInSospeso } from './esame.js';
 import { STRUMENTI } from './config.js';
+import { collegaStrumento } from './referti.js';
 
 export { salvaInSospeso };
 
@@ -377,7 +378,7 @@ async function mostraDistretto(id) {
   $('listaStrumentiDistretto').replaceChildren(...strumenti.map((s) => {
     const a = document.createElement('a');
     a.className = 'strumento-link';
-    a.href = `#/reports/strumento/${s.id}`;
+    collegaStrumento(a, s);
     const n = document.createElement('span'); n.className = 'strumento-link-nome'; n.textContent = s.nome;
     const d = document.createElement('span'); d.className = 'strumento-link-descr'; d.textContent = s.descr;
     a.append(n, d);

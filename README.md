@@ -101,14 +101,20 @@ Incolla `supabase/migrations/0006_sketch.sql` nel SQL Editor e premi **Run**. Cr
 
 ### Strumenti esterni
 
-In **MRI reports → Strumenti** (e nella sezione del distretto Pelvi) c'è **RM retto · ESGAR**, il tool `Tool-beta-RM-Rectal`, aperto in un riquadro dentro MRInsight con «Apri in una nuova scheda». L'elenco è in `assets/js/config.js` (`STRUMENTI`); ogni indirizzo va anche nella CSP di `index.html` (`frame-src`). Quando il tool avrà un indirizzo su structurad.it basta aggiornare quei due punti.
+In **MRI reports → Strumenti** (e nella sezione del distretto Pelvi) c'è **RM retto · ESGAR**, il tool `Tool-beta-RM-Rectal`, che si apre **a pagina intera** su `https://rm.structurad.it/retto/`. L'elenco è in `assets/js/config.js` (`STRUMENTI`).
 
-**Accesso automatico** (`accessoStructuRad: true` in `STRUMENTI`): dentro MRInsight il tool ESGAR entra da solo, senza il QR del telefono.
-- Il profilo (titolo, nome, cognome) sta nei metadati dell'account Supabase (`user_metadata`). La prima volta MRInsight lo chiede con un piccolo modulo sopra il riquadro; «cambia nome» lo modifica.
-- Il tool, quando è pronto, manda `esgar:pronto`; MRInsight risponde con `postMessage` solo al riquadro aperto e solo all'origine del tool, con `{ tipo: 'structurad:accesso', profilo }`. L'id del profilo è fisso: `op-` + i primi 12 caratteri dell'id dell'account.
-- Il tool accetta il profilo solo se la pagina che lo contiene è `https://rm.structurad.it`. L'accesso resta in memoria e non dà i diritti di amministratore del tool (servono ancora il telefono e il suo codice dispositivo).
-- All'uscita da MRInsight (anche per inattività) il riquadro si svuota e il tool esce.
-- «Apri in una nuova scheda» apre il tool da solo: lì chiede il telefono come prima.
+La cartella `retto/` è una **copia** del repository del tool: non si modifica a mano. Per aggiornarla, dopo aver aggiornato il tool:
+```
+node tools/aggiorna-retto.mjs          # copia index.html, telefono.html, manifest e icone da ../ESGAR/Tool-beta-RM-Rectal
+node tools/versiona.mjs <versione>
+```
+
+**Accesso automatico** (`accessoStructuRad: true` in `STRUMENTI`, codice in `assets/js/esgar.js`): il tool entra da solo, senza il QR del telefono, anche in una finestra nuova.
+- Il profilo (titolo, nome, cognome) sta nei metadati dell'account Supabase (`user_metadata`). Se manca, il clic sul tool apre prima un piccolo modulo; l'icona accanto al tool («Nome sui referti») lo modifica.
+- Il tool sta sulla stessa origine di MRInsight: quando si entra in MRInsight (password + secondo fattore) MRInsight scrive in `localStorage` la sessione del tool (`structurad.esgar.sessione`, `fonte: 'structurad'`) con il profilo; il tool la legge in ogni finestra. L'id del profilo è fisso: `op-` + i primi 12 caratteri dell'id dell'account.
+- La sessione scade dopo 1 ora senza attività (in MRInsight o nel tool), al massimo dopo 12 ore, e si toglie quando si esce da MRInsight (anche per inattività o da un altro dispositivo): il tool esce in ogni finestra.
+- Non dà i diritti di amministratore del tool (servono ancora il telefono e il suo codice dispositivo) e non dà accesso ai dati: quelli restano protetti dalla RLS.
+- Il tool sulla stessa origine può leggere i dati del browser di MRInsight: è accettabile perché è codice dell'autore, senza script esterni, ma ogni aggiornamento della copia va fatto solo dal repository del tool.
 
 ### Immagini negli appunti
 
