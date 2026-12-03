@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-OIbnCttDk+YC7JkwcBFxGJ4SNathE1+1n3n8AdErFB8='; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.supabase.co; connect-src 'self' https://*.supabase.co wss://*.supabase.co; frame-src https://radios4ndbox-bot.github.io; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-OU2C9Gikni+OkibOFRCZu7gUqrJQMYPnSoGoX21IC+w='; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.supabase.co; connect-src 'self' https://*.supabase.co wss://*.supabase.co; frame-src https://radios4ndbox-bot.github.io; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
 <title>MRInsight · by StructuRad</title>
@@ -305,7 +305,24 @@
           </div>
           <h1 class="pagina-titolo strumento-titolo" id="titoloStrumento"></h1>
           <p class="hint strumento-descr" id="descrStrumento"></p>
-          <div class="strumento-cornice"><iframe id="corniceStrumento" title="Strumento esterno"
+          <p class="hint strumento-chi" id="chiStrumento" hidden>Accesso automatico come <b id="nomeStrumento"></b> · <button class="btn-link" type="button" id="btnNomeStrumento">cambia nome</button></p>
+          <form class="strumento-profilo" id="formProfiloStrumento" novalidate hidden>
+            <p class="strumento-profilo-testo">Il tool firma i referti con il tuo nome. Scrivilo una volta: resta nel tuo account StructuRad e serve per entrare nel tool senza telefono.</p>
+            <div class="strumento-profilo-campi">
+              <label class="field"><span class="lab">Titolo</span>
+                <select id="selTitoloProfilo"><option value="Dr.">Dr.</option><option value="Dr.ssa">Dr.ssa</option><option value="">nessuno</option></select></label>
+              <label class="field"><span class="lab">Nome</span>
+                <input type="text" id="inNomeProfilo" maxlength="40" autocomplete="given-name" required></label>
+              <label class="field"><span class="lab">Cognome</span>
+                <input type="text" id="inCognomeProfilo" maxlength="40" autocomplete="family-name" required></label>
+            </div>
+            <div class="avviso" id="msgProfiloStrumento" hidden></div>
+            <div class="strumento-profilo-azioni">
+              <button class="btn-primary" type="submit" id="btnSalvaProfilo">Salva ed entra</button>
+              <button class="btn-link" type="button" id="btnAnnullaProfilo" hidden>Annulla</button>
+            </div>
+          </form>
+          <div class="strumento-cornice" id="boxCorniceStrumento"><iframe id="corniceStrumento" title="Strumento esterno"
             sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-downloads allow-modals"
             allow="clipboard-write; fullscreen" referrerpolicy="no-referrer" loading="lazy"></iframe></div>
         </div>
@@ -495,35 +512,35 @@
 <script type="importmap">
 {
   "imports": {
-    "./assets/js/app.js": "./assets/js/app.js?v=0.9.5",
-    "./assets/js/auth.js": "./assets/js/auth.js?v=0.9.5",
-    "./assets/js/chiave.js": "./assets/js/chiave.js?v=0.9.5",
-    "./assets/js/config.js": "./assets/js/config.js?v=0.9.5",
-    "./assets/js/configuratore3d.js": "./assets/js/configuratore3d.js?v=0.9.5",
-    "./assets/js/corpo3d.js": "./assets/js/corpo3d.js?v=0.9.5",
-    "./assets/js/diagnostica.js": "./assets/js/diagnostica.js?v=0.9.5",
-    "./assets/js/distretto3d.js": "./assets/js/distretto3d.js?v=0.9.5",
-    "./assets/js/editor.js": "./assets/js/editor.js?v=0.9.5",
-    "./assets/js/esame.js": "./assets/js/esame.js?v=0.9.5",
-    "./assets/js/importa.js": "./assets/js/importa.js?v=0.9.5",
-    "./assets/js/inattivita.js": "./assets/js/inattivita.js?v=0.9.5",
-    "./assets/js/media.js": "./assets/js/media.js?v=0.9.5",
-    "./assets/js/nomodule.js": "./assets/js/nomodule.js?v=0.9.5",
-    "./assets/js/pagine.js": "./assets/js/pagine.js?v=0.9.5",
-    "./assets/js/progress.js": "./assets/js/progress.js?v=0.9.5",
-    "./assets/js/prova3d.js": "./assets/js/prova3d.js?v=0.9.5",
-    "./assets/js/referti.js": "./assets/js/referti.js?v=0.9.5",
-    "./assets/js/referto-modello.js": "./assets/js/referto-modello.js?v=0.9.5",
-    "./assets/js/render3d.js": "./assets/js/render3d.js?v=0.9.5",
-    "./assets/js/sb.js": "./assets/js/sb.js?v=0.9.5",
-    "./assets/js/scena3d.js": "./assets/js/scena3d.js?v=0.9.5",
-    "./assets/js/ui.js": "./assets/js/ui.js?v=0.9.5",
-    "./assets/js/zone.js": "./assets/js/zone.js?v=0.9.5"
+    "./assets/js/app.js": "./assets/js/app.js?v=0.9.6",
+    "./assets/js/auth.js": "./assets/js/auth.js?v=0.9.6",
+    "./assets/js/chiave.js": "./assets/js/chiave.js?v=0.9.6",
+    "./assets/js/config.js": "./assets/js/config.js?v=0.9.6",
+    "./assets/js/configuratore3d.js": "./assets/js/configuratore3d.js?v=0.9.6",
+    "./assets/js/corpo3d.js": "./assets/js/corpo3d.js?v=0.9.6",
+    "./assets/js/diagnostica.js": "./assets/js/diagnostica.js?v=0.9.6",
+    "./assets/js/distretto3d.js": "./assets/js/distretto3d.js?v=0.9.6",
+    "./assets/js/editor.js": "./assets/js/editor.js?v=0.9.6",
+    "./assets/js/esame.js": "./assets/js/esame.js?v=0.9.6",
+    "./assets/js/importa.js": "./assets/js/importa.js?v=0.9.6",
+    "./assets/js/inattivita.js": "./assets/js/inattivita.js?v=0.9.6",
+    "./assets/js/media.js": "./assets/js/media.js?v=0.9.6",
+    "./assets/js/nomodule.js": "./assets/js/nomodule.js?v=0.9.6",
+    "./assets/js/pagine.js": "./assets/js/pagine.js?v=0.9.6",
+    "./assets/js/progress.js": "./assets/js/progress.js?v=0.9.6",
+    "./assets/js/prova3d.js": "./assets/js/prova3d.js?v=0.9.6",
+    "./assets/js/referti.js": "./assets/js/referti.js?v=0.9.6",
+    "./assets/js/referto-modello.js": "./assets/js/referto-modello.js?v=0.9.6",
+    "./assets/js/render3d.js": "./assets/js/render3d.js?v=0.9.6",
+    "./assets/js/sb.js": "./assets/js/sb.js?v=0.9.6",
+    "./assets/js/scena3d.js": "./assets/js/scena3d.js?v=0.9.6",
+    "./assets/js/ui.js": "./assets/js/ui.js?v=0.9.6",
+    "./assets/js/zone.js": "./assets/js/zone.js?v=0.9.6"
   }
 }
 </script>
 <script src="vendor/supabase-js-2.119.2.umd.js"></script>
 <script src="vendor/qrcode-generator-1.4.4.js"></script>
-<script type="module" src="assets/js/app.js?v=0.9.5"></script>
+<script type="module" src="assets/js/app.js?v=0.9.6"></script>
 </body>
 </html>

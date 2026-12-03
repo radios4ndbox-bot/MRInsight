@@ -3,7 +3,7 @@
 // Percorsi: #/reports (elenco) · #/reports/<id pre-referto>
 // Si salva SOLO il modello. I valori compilati restano in memoria in questa scheda e non vanno al database.
 
-import { messaggioErrore } from './sb.js';
+import { sb, messaggioErrore } from './sb.js';
 import { ZONE, zonaDa } from './zone.js';
 import { copiaTesto } from './ui.js';
 import { STRUMENTI } from './config.js';
@@ -93,6 +93,123 @@ window.addEventListener('beforeunload', (e) => { if (st.sporco) { salva(); e.pre
 let strumentoAperto = null;
 let timerAttivitaStrumento = null;
 
+// ── accesso automatico: il tool nel riquadro riceve il profilo dell'account ──
+// Il profilo (titolo, nome, cognome) sta nei metadati dell'utente Supabase. Il tool
+// chiede l'accesso con «esgar:pronto»; rispondo solo al riquadro aperto e solo
+// all'origine del tool. L'id del profilo è fisso e deriva dall'id dell'account.
+const TITOLI_PROFILO = ['Dr.', 'Dr.ssa', ''];
+let profiloAccount = null;          // { id, nome, cognome, titolo } oppure null
+
+const origineDi = (url) => { try { return new URL(url).origin; } catch (_) { return ''; } };
+const strumentoCorrente = () => STRUMENTI.find((x) => x.id === strumentoAperto) || null;
+
+async function leggiProfilo() {
+  const { data } = await sb.auth.getSession();
+  const u = data && data.session && data.session.user;
+  if (!u) return null;
+  const m = u.user_metadata || {};
+  const nome = typeof m.nome === 'string' ? m.nome.trim() : '';
+  const cognome = typeof m.cognome === 'string' ? m.cognome.trim() : '';
+  const titolo = TITOLI_PROFILO.includes(m.titolo) ? m.titolo : 'Dr.';
+  if (!nome || !cognome) return null;
+  return { id: `op-${u.id.replace(/-/g, '').slice(0, 12)}`, nome, cognome, titolo };
+}
+
+const nomeCortese = (p) => (p.titolo ? `${p.titolo} ${p.cognome}` : `${p.nome} ${p.cognome}`);
+
+function inviaAccesso() {
+  const s = strumentoCorrente();
+  const cornice = $('corniceStrumento');
+  if (!s || !s.accessoStructuRad || !profiloAccount || !cornice.contentWindow) return;
+  cornice.contentWindow.postMessage({ tipo: 'structurad:accesso', app: 'MRInsight', profilo: profiloAccount }, origineDi(s.url));
+}
+
+window.addEventListener('message', (e) => {
+  const s = strumentoCorrente();
+  const cornice = $('corniceStrumento');
+  if (!s || !s.accessoStructuRad || !cornice || e.source !== cornice.contentWindow || e.origin !== origineDi(s.url)) return;
+  if (e.data && e.data.tipo === 'esgar:pronto') inviaAccesso();
+});
+
+function mostraFormProfilo(apri, puoAnnullare = false) {
+  const f = $('formProfiloStrumento');
+  f.hidden = !apri;
+  $('msgProfiloStrumento').hidden = true;
+  $('btnAnnullaProfilo').hidden = !puoAnnullare;
+  if (!apri) return;
+  const p = profiloAccount;
+  $('selTitoloProfilo').value = p ? p.titolo : 'Dr.';
+  $('inNomeProfilo').value = p ? p.nome : '';
+  $('inCognomeProfilo').value = p ? p.cognome : '';
+  setTimeout(() => $('inNomeProfilo').focus(), 50);
+}
+
+function disegnaChi() {
+  const s = strumentoCorrente();
+  const visibile = !!(s && s.accessoStructuRad && profiloAccount && $('formProfiloStrumento').hidden);
+  $('chiStrumento').hidden = !visibile;
+  if (visibile) $('nomeStrumento').textContent = nomeCortese(profiloAccount);
+}
+
+/** Carica il tool nel riquadro; con l'accesso automatico solo quando c'è il profilo. */
+function caricaCornice(s, forza = false) {
+  const cornice = $('corniceStrumento');
+  const pronto = !s.accessoStructuRad || !!profiloAccount;
+  $('boxCorniceStrumento').hidden = !pronto;
+  if (!pronto) return;
+  if (forza || cornice.dataset.strumento !== s.id) {
+    cornice.dataset.strumento = s.id;
+    cornice.src = s.url;
+  }
+}
+
+async function salvaProfilo(ev) {
+  ev.preventDefault();
+  const nome = $('inNomeProfilo').value.trim().replace(/\s+/g, ' ');
+  const cognome = $('inCognomeProfilo').value.trim().replace(/\s+/g, ' ');
+  const titolo = $('selTitoloProfilo').value;
+  const msg = $('msgProfiloStrumento');
+  if (!nome || !cognome) {
+    msg.textContent = 'Scrivi nome e cognome.';
+    msg.className = 'avviso fail'; msg.hidden = false;
+    return;
+  }
+  const btn = $('btnSalvaProfilo');
+  btn.disabled = true;
+  try {
+    const { error } = await sb.auth.updateUser({ data: { nome, cognome, titolo: TITOLI_PROFILO.includes(titolo) ? titolo : '' } });
+    if (error) throw error;
+    profiloAccount = await leggiProfilo();
+    mostraFormProfilo(false);
+    const s = strumentoCorrente();
+    if (s) {
+      const cornice = $('corniceStrumento');
+      if (cornice.dataset.strumento === s.id && cornice.src) inviaAccesso();   // il tool è già aperto: aggiorno il nome
+      caricaCornice(s);
+    }
+    disegnaChi();
+    st.avvisa('Nome salvato');
+  } catch (e) {
+    msg.textContent = messaggioErrore(e);
+    msg.className = 'avviso fail'; msg.hidden = false;
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+/** All'uscita da MRInsight: il tool esce e il riquadro si svuota (anche un referto a metà). */
+export function chiudiStrumentiPerUscita() {
+  const cornice = document.getElementById('corniceStrumento');
+  if (!cornice) return;
+  const s = STRUMENTI.find((x) => x.id === cornice.dataset.strumento);
+  try { if (s && cornice.contentWindow) cornice.contentWindow.postMessage({ tipo: 'structurad:esci' }, origineDi(s.url)); } catch (_) { /* niente */ }
+  cornice.removeAttribute('src');
+  delete cornice.dataset.strumento;
+  profiloAccount = null;
+  strumentoAperto = null;
+  clearInterval(timerAttivitaStrumento);
+}
+
 function disegnaStrumenti() {
   const box = $('elencoStrumenti');
   if (!STRUMENTI.length) { box.replaceChildren(); return; }
@@ -112,7 +229,7 @@ function chiudiStrumento() {
   $('strumentoAperto').hidden = true;
 }
 
-function mostraStrumento(id) {
+async function mostraStrumento(id) {
   const s = STRUMENTI.find((x) => x.id === id);
   if (!s) { vai(null); return; }
   $('refertoVuoto').hidden = true;
@@ -129,8 +246,17 @@ function mostraStrumento(id) {
     if (h) { const a = el('a', '', t); a.href = h; box.appendChild(a); } else box.appendChild(el('span', '', t));
   });
   const cornice = $('corniceStrumento');
-  if (strumentoAperto !== id) cornice.src = s.url;
   strumentoAperto = id;
+  if (s.accessoStructuRad) {
+    try { profiloAccount = await leggiProfilo(); } catch (_) { profiloAccount = null; }
+    if (strumentoAperto !== id) return;                  // nel frattempo si è andati altrove
+    if (!profiloAccount) mostraFormProfilo(true);
+    else if (!$('formProfiloStrumento').hidden && $('btnAnnullaProfilo').hidden) mostraFormProfilo(false);
+  } else {
+    mostraFormProfilo(false);
+  }
+  caricaCornice(s);
+  disegnaChi();
   // il lavoro dentro il riquadro non arriva alla pagina: finché il riquadro ha il fuoco conta come attività
   clearInterval(timerAttivitaStrumento);
   timerAttivitaStrumento = setInterval(() => {
@@ -470,6 +596,9 @@ async function apri(id) {
 
 function prepara() {
   st.preparato = true;
+  $('formProfiloStrumento').addEventListener('submit', salvaProfilo);
+  $('btnNomeStrumento').addEventListener('click', () => { mostraFormProfilo(true, true); disegnaChi(); });
+  $('btnAnnullaProfilo').addEventListener('click', () => { mostraFormProfilo(false); disegnaChi(); });
   $('modoReferto').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b && st.aperto) impostaModo(b.dataset.modo); });
   $('btnCopiaReferto').addEventListener('click', async () => {
     const t = componi(st.aperto.modello, st.valori);

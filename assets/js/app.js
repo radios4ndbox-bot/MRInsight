@@ -8,7 +8,7 @@ import { inserisciLogo, ICONE, copiaTesto } from './ui.js';
 import { apriProgress, salvaInSospeso } from './progress.js';
 import * as chiave from './chiave.js';
 import * as importazione from './importa.js';
-import { apriReports, salvaRefertoInSospeso } from './referti.js';
+import { apriReports, salvaRefertoInSospeso, chiudiStrumentiPerUscita } from './referti.js';
 
 const $ = (id) => document.getElementById(id);
 const ROTTE_PRIVATE = ['progress', 'reports', 'sicurezza'];
@@ -109,6 +109,7 @@ async function instrada() {
 
 function vaiAlLogin(msg = '', tipo = '') {
   stato.dentro = false;
+  chiudiStrumentiPerUscita();
   inattivita.ferma();
   $('bannerInattivita').hidden = true;
   if (location.hash) history.replaceState(null, '', location.pathname);

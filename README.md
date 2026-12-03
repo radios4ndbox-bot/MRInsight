@@ -103,6 +103,13 @@ Incolla `supabase/migrations/0006_sketch.sql` nel SQL Editor e premi **Run**. Cr
 
 In **MRI reports → Strumenti** (e nella sezione del distretto Pelvi) c'è **RM retto · ESGAR**, il tool `Tool-beta-RM-Rectal`, aperto in un riquadro dentro MRInsight con «Apri in una nuova scheda». L'elenco è in `assets/js/config.js` (`STRUMENTI`); ogni indirizzo va anche nella CSP di `index.html` (`frame-src`). Quando il tool avrà un indirizzo su structurad.it basta aggiornare quei due punti.
 
+**Accesso automatico** (`accessoStructuRad: true` in `STRUMENTI`): dentro MRInsight il tool ESGAR entra da solo, senza il QR del telefono.
+- Il profilo (titolo, nome, cognome) sta nei metadati dell'account Supabase (`user_metadata`). La prima volta MRInsight lo chiede con un piccolo modulo sopra il riquadro; «cambia nome» lo modifica.
+- Il tool, quando è pronto, manda `esgar:pronto`; MRInsight risponde con `postMessage` solo al riquadro aperto e solo all'origine del tool, con `{ tipo: 'structurad:accesso', profilo }`. L'id del profilo è fisso: `op-` + i primi 12 caratteri dell'id dell'account.
+- Il tool accetta il profilo solo se la pagina che lo contiene è `https://rm.structurad.it`. L'accesso resta in memoria e non dà i diritti di amministratore del tool (servono ancora il telefono e il suo codice dispositivo).
+- All'uscita da MRInsight (anche per inattività) il riquadro si svuota e il tool esce.
+- «Apri in una nuova scheda» apre il tool da solo: lì chiede il telefono come prima.
+
 ### Immagini negli appunti
 
 - **Vista 3D**: immagine generata nel browser dal modello del distretto (1800 px), con le strutture scelte evidenziate e la legenda. «Configura vista» apre il modello per scegliere angolo e strutture.
