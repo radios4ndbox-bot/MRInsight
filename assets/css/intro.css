@@ -1,0 +1,29 @@
+/* MRInsight · intro di apertura (vedi assets/js/intro.js) */
+.intro-mri{display:none;}
+.con-intro .intro-mri{position:fixed; inset:0; z-index:10000; display:grid; place-items:center; background:#000;
+  transition:opacity .35s ease-in, visibility 0s .35s; cursor:default;}
+.intro-mri.intro-off{opacity:0; visibility:hidden;}
+.intro-defs{position:absolute;}
+
+.intro-fetta{position:relative; width:min(92vh, 96vw); aspect-ratio:1; background:#000; isolation:isolate;
+  container-type:inline-size; opacity:0; transition:opacity .25s ease, transform .35s ease-in;}
+.intro-fetta.intro-on{opacity:1;}
+.intro-mri.intro-off .intro-fetta{transform:scale(1.03);}
+.intro-fetta img{position:absolute; inset:0; width:100%; height:100%; object-fit:contain; display:block;
+  /* il fondo dell'immagine non è nero puro: si sfuma nei bordi, senza riquadro visibile */
+  -webkit-mask-image:radial-gradient(ellipse 50% 50% at 50% 50%, #000 80%, transparent 100%);
+          mask-image:radial-gradient(ellipse 50% 50% at 50% 50%, #000 80%, transparent 100%);}
+
+/* la parola è segnale nel tessuto: color-dodge schiarisce solo dove c'è parenchima */
+.intro-parola{position:absolute; left:50%; top:53%; transform:translate(-50%,-50%); display:flex;
+  font:500 7.6cqw/1 'IBM Plex Sans', system-ui, sans-serif; letter-spacing:-.02em; white-space:nowrap;
+  pointer-events:none; mix-blend-mode:color-dodge; color:#666; filter:url(#introLesione);}
+.intro-parola .forte{font-weight:600;}
+/* ogni lettera cresce come una lesione: un nucleo che si allarga fetta dopo fetta */
+.intro-parola span{display:inline-block; opacity:var(--o, 0);
+  -webkit-mask-image:radial-gradient(ellipse var(--gx, .1%) var(--gy, .1%) at var(--mx, 50%) var(--my, 50%), #000 45%, rgba(0,0,0,.5) 75%, transparent 100%);
+          mask-image:radial-gradient(ellipse var(--gx, .1%) var(--gy, .1%) at var(--mx, 50%) var(--my, 50%), #000 45%, rgba(0,0,0,.5) 75%, transparent 100%);}
+
+.intro-credito{position:absolute; left:0; right:0; bottom:10px; text-align:center; font:400 10px/1.4 'IBM Plex Sans', system-ui, sans-serif;
+  color:rgba(220,232,250,.5);}
+.intro-credito a{color:inherit;}

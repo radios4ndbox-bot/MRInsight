@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-u/LSidtzA6rBsi27QgJ3cid9G5JSw7pp2g+v75HvKMI='; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.supabase.co; connect-src 'self' https://*.supabase.co wss://*.supabase.co; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-qdtaNYy/9Oc4Xub251wW0Mcz5s4osE2uqz+juHnt1VY='; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.supabase.co; connect-src 'self' https://*.supabase.co wss://*.supabase.co; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
 <title>MRInsight · by StructuRad</title>
@@ -16,8 +16,17 @@
 <link rel="stylesheet" href="assets/css/app.css">
 <link rel="stylesheet" href="assets/css/editor.css">
 <link rel="stylesheet" href="assets/css/referti.css">
+<link rel="stylesheet" href="assets/css/intro.css?v=0.9.9">
+<script src="assets/js/intro-avvio.js?v=0.9.9"></script>
 </head>
 <body>
+
+<!-- intro di apertura: FLAIR che scorre e «StructuRad» che compare come una lesione (assets/js/intro.js) -->
+<div class="intro-mri" id="introMri" aria-hidden="true">
+  <div class="intro-fetta"><img alt=""></div>
+  <div class="intro-credito">Case courtesy of Mohd Radhwan Bin Abidin, Radiopaedia.org, <a href="https://radiopaedia.org/cases/153576" target="_blank" rel="noopener" tabindex="-1">rID: 153576</a> · CC BY-NC-SA 3.0</div>
+</div>
+<script src="assets/js/intro.js?v=0.9.9"></script>
 
 <nav>
   <a class="nav-brand" href="#/progress">
@@ -526,36 +535,38 @@
 <script type="importmap">
 {
   "imports": {
-    "./assets/js/app.js": "./assets/js/app.js?v=0.9.8",
-    "./assets/js/auth.js": "./assets/js/auth.js?v=0.9.8",
-    "./assets/js/chiave.js": "./assets/js/chiave.js?v=0.9.8",
-    "./assets/js/config.js": "./assets/js/config.js?v=0.9.8",
-    "./assets/js/configuratore3d.js": "./assets/js/configuratore3d.js?v=0.9.8",
-    "./assets/js/corpo3d.js": "./assets/js/corpo3d.js?v=0.9.8",
-    "./assets/js/diagnostica.js": "./assets/js/diagnostica.js?v=0.9.8",
-    "./assets/js/distretto3d.js": "./assets/js/distretto3d.js?v=0.9.8",
-    "./assets/js/editor.js": "./assets/js/editor.js?v=0.9.8",
-    "./assets/js/esame.js": "./assets/js/esame.js?v=0.9.8",
-    "./assets/js/esgar.js": "./assets/js/esgar.js?v=0.9.8",
-    "./assets/js/importa.js": "./assets/js/importa.js?v=0.9.8",
-    "./assets/js/inattivita.js": "./assets/js/inattivita.js?v=0.9.8",
-    "./assets/js/media.js": "./assets/js/media.js?v=0.9.8",
-    "./assets/js/nomodule.js": "./assets/js/nomodule.js?v=0.9.8",
-    "./assets/js/pagine.js": "./assets/js/pagine.js?v=0.9.8",
-    "./assets/js/progress.js": "./assets/js/progress.js?v=0.9.8",
-    "./assets/js/prova3d.js": "./assets/js/prova3d.js?v=0.9.8",
-    "./assets/js/referti.js": "./assets/js/referti.js?v=0.9.8",
-    "./assets/js/referto-modello.js": "./assets/js/referto-modello.js?v=0.9.8",
-    "./assets/js/render3d.js": "./assets/js/render3d.js?v=0.9.8",
-    "./assets/js/sb.js": "./assets/js/sb.js?v=0.9.8",
-    "./assets/js/scena3d.js": "./assets/js/scena3d.js?v=0.9.8",
-    "./assets/js/ui.js": "./assets/js/ui.js?v=0.9.8",
-    "./assets/js/zone.js": "./assets/js/zone.js?v=0.9.8"
+    "./assets/js/app.js": "./assets/js/app.js?v=0.9.9",
+    "./assets/js/auth.js": "./assets/js/auth.js?v=0.9.9",
+    "./assets/js/chiave.js": "./assets/js/chiave.js?v=0.9.9",
+    "./assets/js/config.js": "./assets/js/config.js?v=0.9.9",
+    "./assets/js/configuratore3d.js": "./assets/js/configuratore3d.js?v=0.9.9",
+    "./assets/js/corpo3d.js": "./assets/js/corpo3d.js?v=0.9.9",
+    "./assets/js/diagnostica.js": "./assets/js/diagnostica.js?v=0.9.9",
+    "./assets/js/distretto3d.js": "./assets/js/distretto3d.js?v=0.9.9",
+    "./assets/js/editor.js": "./assets/js/editor.js?v=0.9.9",
+    "./assets/js/esame.js": "./assets/js/esame.js?v=0.9.9",
+    "./assets/js/esgar.js": "./assets/js/esgar.js?v=0.9.9",
+    "./assets/js/importa.js": "./assets/js/importa.js?v=0.9.9",
+    "./assets/js/inattivita.js": "./assets/js/inattivita.js?v=0.9.9",
+    "./assets/js/intro-avvio.js": "./assets/js/intro-avvio.js?v=0.9.9",
+    "./assets/js/intro.js": "./assets/js/intro.js?v=0.9.9",
+    "./assets/js/media.js": "./assets/js/media.js?v=0.9.9",
+    "./assets/js/nomodule.js": "./assets/js/nomodule.js?v=0.9.9",
+    "./assets/js/pagine.js": "./assets/js/pagine.js?v=0.9.9",
+    "./assets/js/progress.js": "./assets/js/progress.js?v=0.9.9",
+    "./assets/js/prova3d.js": "./assets/js/prova3d.js?v=0.9.9",
+    "./assets/js/referti.js": "./assets/js/referti.js?v=0.9.9",
+    "./assets/js/referto-modello.js": "./assets/js/referto-modello.js?v=0.9.9",
+    "./assets/js/render3d.js": "./assets/js/render3d.js?v=0.9.9",
+    "./assets/js/sb.js": "./assets/js/sb.js?v=0.9.9",
+    "./assets/js/scena3d.js": "./assets/js/scena3d.js?v=0.9.9",
+    "./assets/js/ui.js": "./assets/js/ui.js?v=0.9.9",
+    "./assets/js/zone.js": "./assets/js/zone.js?v=0.9.9"
   }
 }
 </script>
 <script src="vendor/supabase-js-2.119.2.umd.js"></script>
 <script src="vendor/qrcode-generator-1.4.4.js"></script>
-<script type="module" src="assets/js/app.js?v=0.9.8"></script>
+<script type="module" src="assets/js/app.js?v=0.9.9"></script>
 </body>
 </html>

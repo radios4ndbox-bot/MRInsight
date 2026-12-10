@@ -152,6 +152,17 @@ node tools/versiona.mjs <versione>
 | Nessun dispositivo e nessuna chiave | Accedi a supabase.com (usa i recovery codes dell'account se serve) → SQL Editor → `delete from auth.mfa_factors where user_id = (select id from auth.users where email = 'TUA_EMAIL');`. Al login successivo registri un nuovo fattore. Fallo subito dopo aver eseguito la query. |
 | Password dimenticata | SQL Editor → `update auth.users set encrypted_password = extensions.crypt('NUOVA_PASSWORD', extensions.gen_salt('bf')) where email = 'TUA_EMAIL';`. Il reset via email arriverà in una fase successiva. |
 
+## Intro di apertura
+
+All'apertura una pila FLAIR assiale scorre per circa un secondo, dai ventricoli al centro semiovale, e intanto «StructuRad» compare come una lesione iperintensa: piccoli focolai a margini sfumati che crescono fetta dopo fetta. Dura circa 1,8 secondi.
+
+- Compare una volta per sessione del browser. Non compare dopo una ricarica, con «indietro» o tornando da ESGAR.
+- Un tocco o un tasto la saltano.
+- Con «riduci movimento» attivo nel sistema si vede solo l'ultima fetta, ferma, per meno di un secondo.
+- Se le immagini non arrivano entro 1,5 secondi, l'intro si chiude da sola.
+- Codice: `assets/js/intro-avvio.js` (nel `<head>`: decide prima del primo disegno), `assets/js/intro.js` e `assets/css/intro.css`. La CSP non ammette stili inline, per cui gli stili si impostano solo da JavaScript.
+- Immagini: `assets/img/intro/`, 11 fette WebP, circa 85 kB in tutto. Vengono da Radiopaedia con licenza CC BY-NC-SA 3.0; l'intro mostra il credito con il link al caso (dettagli nel README della cartella).
+
 ## Nuova versione (cache dei browser)
 
 Prima di ogni pubblicazione: `node tools/versiona.mjs 0.9.1` (con il numero nuovo). Lo strumento aggiunge `?v=<versione>` a tutti i moduli tramite una import map, aggiorna l'impronta nella CSP e scrive `versione.json`. All'apertura il sito legge `versione.json` senza cache e, se la pagina caricata è più vecchia, si ricarica da solo una volta.
@@ -195,4 +206,5 @@ L'indirizzo è **https://rm.structurad.it/** (diagnostica su `https://rm.structu
 `vendor/supabase-js-*.umd.js` è distribuito con licenza MIT (vedi `vendor/supabase-js.LICENSE`).
 `vendor/qrcode-generator-1.4.4.js` (Kazuhiko Arase) è distribuito con licenza MIT (vedi `vendor/qrcode-generator.LICENSE`).
 Il modello 3D `assets/models/corpo.bin` è ricavato da BodyParts3D, © The Database Center for Life Science, licenza CC BY 4.0 (dettagli in `assets/models/ATTRIBUTION.md`).
+Le fette FLAIR dell'intro (`assets/img/intro/`) sono del caso Radiopaedia rID 153576 (Mohd Radhwan Bin Abidin), licenza CC BY-NC-SA 3.0, ridimensionate e convertite in WebP: le versioni modificate restano sotto la stessa licenza.
 Il logo StructuRad appartiene all'autore.

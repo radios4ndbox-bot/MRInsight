@@ -14,7 +14,7 @@ export const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_AQsLs05zBJt1h9anRyaHDQ_p
 export const APP = {
   nome: 'MRInsight',
   firma: 'by StructuRad',
-  versione: '0.9.8',
+  versione: '0.9.9',
 };
 
 // Strumenti esterni di MRI reports: si aprono a pagina intera, nella stessa scheda.
