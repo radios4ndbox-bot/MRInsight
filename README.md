@@ -89,6 +89,13 @@ Come funziona:
 - in **Sicurezza** vedi i PC collegati (con «Chiudi») e le chiavi (con «Revoca»); una chiave revocata non approva più e non legge più i dati;
 - email e password restano come metodo alternativo («Altri metodi»); per registrare un nuovo telefono serve anche il codice dell'app authenticator.
 
+### Migrazione 0009: metodica degli esami (CTomos)
+
+Incolla `supabase/migrations/0009_metodica_tc.sql` nel SQL Editor e premi **Run**, **prima** di pubblicare questa versione di MRInsight: da qui in poi l'app chiede solo gli esami con metodica `'rm'`.
+- [CTomos](https://github.com/radios4ndbox-bot/CTomos) (tc.structurad.it), l'hub TC, usa questo stesso progetto: stesso account, stessi telefoni-chiave, stesso authenticator. I suoi esami hanno metodica `'tc'` e qui non compaiono, e viceversa.
+- Gli esami già presenti diventano `'rm'`. Si aggiungono le zone `collo`, `torace` e `vasi`, usate da CTomos.
+- Dopo la migrazione ripubblica l'Edge Function `accesso-qr`: ora ammette anche `https://tc.structurad.it`.
+
 ### Migrazione 0008: secondo fattore solo per le impostazioni avanzate
 
 Incolla `supabase/migrations/0008_secondo_fattore_solo_avanzate.sql` nel SQL Editor e premi **Run**.

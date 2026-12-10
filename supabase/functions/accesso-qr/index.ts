@@ -16,6 +16,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 
 const ORIGINI = new Set([
   'https://rm.structurad.it',
+  'https://tc.structurad.it',
   'https://radios4ndbox-bot.github.io',
   'http://localhost:5510',
 ]);

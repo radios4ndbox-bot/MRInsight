@@ -9,7 +9,7 @@
 import { sb, messaggioErrore } from './sb.js';
 import { ZONE, zonaDa } from './zone.js';
 import { apriEsame, salvaInSospeso } from './esame.js';
-import { STRUMENTI } from './config.js';
+import { STRUMENTI, METODICA } from './config.js';
 import { collegaStrumento } from './referti.js';
 
 export { salvaInSospeso };
@@ -85,6 +85,7 @@ function creaElencoEsami(ids) {
     if (z) el.input.placeholder = z.esempio;
     const { data, error } = await sb.from('exams')
       .select('id, title, sort')
+      .eq('metodica', METODICA)
       .eq('zona', id)
       .order('sort', { ascending: true })
       .order('title', { ascending: true });
@@ -109,7 +110,7 @@ function creaElencoEsami(ids) {
     el.btn.disabled = true;
     messaggio('');
     try {
-      let r = { title: titolo, slug: slug(titolo), zona, sort: el.lista.children.length };
+      let r = { title: titolo, slug: slug(titolo), zona, metodica: METODICA, sort: el.lista.children.length };
       let { error } = await sb.from('exams').insert(r);
       if (error && error.code === '23505') {
         r = { ...r, slug: `${r.slug.slice(0, 54)}-${crypto.randomUUID().slice(0, 5)}` };
@@ -280,7 +281,7 @@ function testoBlocco(b) {
 async function appuntiDellaZona(zona) {
   if (distretto.appunti.has(zona)) return distretto.appunti.get(zona);
   const lavoro = (async () => {
-    const { data: esami, error } = await sb.from('exams').select('id, title').eq('zona', zona);
+    const { data: esami, error } = await sb.from('exams').select('id, title').eq('metodica', METODICA).eq('zona', zona);
     if (error) throw error;
     if (!esami.length) return [];
     const { data: pagine, error: e2 } = await sb.from('pages')

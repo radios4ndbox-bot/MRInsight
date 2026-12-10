@@ -11,10 +11,14 @@
 export const SUPABASE_URL = 'https://dtciqxgfewjgtbsgfmsh.supabase.co';
 export const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_AQsLs05zBJt1h9anRyaHDQ_p98taGfC';
 
+// Metodica di questo hub: il database è condiviso con gli altri hub StructuRad
+// (migrazione 0009): ogni esame appartiene a una sola metodica.
+export const METODICA = 'rm';
+
 export const APP = {
   nome: 'MRInsight',
   firma: 'by StructuRad',
-  versione: '0.9.9',
+  versione: '0.10.0',
 };
 
 // Strumenti esterni di MRI reports: si aprono a pagina intera, nella stessa scheda.

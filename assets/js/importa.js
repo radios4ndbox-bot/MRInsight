@@ -12,6 +12,7 @@
 // I blocchi hanno lo stesso formato dell'editor. Tutto viene ripulito prima di arrivare al database.
 // Se l'esame esiste già (stessa zona e stesso titolo) le pagine si aggiungono, saltando quelle con lo stesso titolo.
 
+import { METODICA } from './config.js';
 import { sb } from './sb.js';
 import { zonaDa } from './zone.js';
 import { TIPI, pulisci, urlSicuro } from './editor.js';
@@ -102,14 +103,14 @@ export async function leggiFile(file) {
 }
 
 async function esameEsistente(zona, titolo) {
-  const { data, error } = await sb.from('exams').select('id').eq('zona', zona).eq('title', titolo).limit(1);
+  const { data, error } = await sb.from('exams').select('id').eq('metodica', METODICA).eq('zona', zona).eq('title', titolo).limit(1);
   if (error) throw error;
   return data[0] || null;
 }
 
 async function creaEsame(zona, titolo) {
-  const { count } = await sb.from('exams').select('id', { count: 'exact', head: true }).eq('zona', zona);
-  let riga = { title: titolo, slug: slug(titolo), zona, sort: count || 0 };
+  const { count } = await sb.from('exams').select('id', { count: 'exact', head: true }).eq('metodica', METODICA).eq('zona', zona);
+  let riga = { title: titolo, slug: slug(titolo), zona, metodica: METODICA, sort: count || 0 };
   let { data, error } = await sb.from('exams').insert(riga).select('id').single();
   if (error && error.code === '23505') {
     riga = { ...riga, slug: `${riga.slug}-${crypto.randomUUID().slice(0, 5)}` };

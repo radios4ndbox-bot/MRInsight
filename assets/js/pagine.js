@@ -1,6 +1,7 @@
 // MRInsight — accesso ai dati di esami e pagine di appunti.
 // Tutto passa dalla RLS: senza sessione aal2 il database non restituisce nulla.
 
+import { METODICA } from './config.js';
 import { sb } from './sb.js';
 
 export const CONTENUTO_VUOTO = () => ({ v: 1, blocks: [] });
@@ -59,12 +60,13 @@ export async function riordina(righe) {
 // ───────────────────────── pre-referti (pages con kind = 'referto') ─────────────────────────
 
 export async function elencoEsami() {
-  return esito(await sb.from('exams').select('id, title, zona, sort').order('sort', { ascending: true }).order('title', { ascending: true }));
+  return esito(await sb.from('exams').select('id, title, zona, sort').eq('metodica', METODICA).order('sort', { ascending: true }).order('title', { ascending: true }));
 }
 
 export async function elencoReferti() {
   return esito(await sb.from('pages')
-    .select('id, exam_id, title, sort')
+    .select('id, exam_id, title, sort, exams!inner(metodica)')
+    .eq('exams.metodica', METODICA)
     .eq('kind', 'referto')
     .order('sort', { ascending: true })
     .order('created_at', { ascending: true }));
