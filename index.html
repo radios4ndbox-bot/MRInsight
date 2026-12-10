@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-BIBV/AuBilkSmSFmI4v2ICW+7pYN3pLhY8AYh9kexQs='; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.supabase.co; connect-src 'self' https://*.supabase.co wss://*.supabase.co; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-rnhwEKcdPyMEViiryVEL8nscc6F1I2Zy7HxwCjIRU3k='; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.supabase.co; connect-src 'self' https://*.supabase.co wss://*.supabase.co; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
 <title>MRInsight · by StructuRad</title>
@@ -46,10 +46,22 @@
       <span>Sicurezza</span></a>
   </div>
   <div class="nav-right">
-    <span class="live-pill" id="pillSessione" hidden title="Logout automatico dopo 1 ora di inattività"><span class="live-dot"></span><span id="pillTempo">60:00</span></span>
-    <button class="btn-esci" id="btnEsci" type="button" hidden>
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 17l-5-5 5-5"/><path d="M5 12h11"/></svg>
-      Esci</button>
+    <div class="profilo" id="profilo" hidden>
+      <button class="profilo-btn" id="btnProfilo" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="menuProfilo" title="Profilo">
+        <span class="profilo-iniziali" id="profiloIniziali">··</span>
+        <svg class="profilo-freccia" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+      </button>
+      <div class="profilo-menu" id="menuProfilo" role="menu" hidden>
+        <div class="profilo-testa"><b id="profiloNome">Account</b><span id="profiloEmail"></span></div>
+        <p class="profilo-nota">Accesso unico per tutte le metodiche StructuRad.</p>
+        <a class="profilo-voce" role="menuitem" href="#/sicurezza">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6l8-3z"/></svg>
+          Sicurezza</a>
+        <button class="profilo-voce profilo-esci" role="menuitem" id="btnEsci" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 17l-5-5 5-5"/><path d="M5 12h11"/></svg>
+          Esci</button>
+      </div>
+    </div>
   </div>
 </nav>
 
@@ -95,7 +107,7 @@
         <button class="btn-link" type="button" id="btnTornaQr">Torna all'accesso con QR</button>
       </div>
 
-      <p class="hint auth-nota">Sessione non salvata: chiudendo la scheda esci. Logout automatico dopo 1 ora di inattività.</p>
+      <p class="hint auth-nota">Un solo accesso per tutte le metodiche StructuRad: resti dentro finché non esci dal profilo o chiudi il browser.</p>
     </form>
   </section>
 
@@ -479,12 +491,6 @@
   </section>
 </main>
 
-<!-- preavviso di inattività -->
-<div class="banner-inattivita" id="bannerInattivita" role="alertdialog" aria-live="assertive" hidden>
-  <span>Logout per inattività tra <b id="secondiInattivita">60</b> s</span>
-  <button class="btn-primary" type="button" id="btnResta">Resta collegato</button>
-</div>
-
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <!-- modello: registrazione di un fattore TOTP -->
@@ -535,38 +541,37 @@
 <script type="importmap">
 {
   "imports": {
-    "./assets/js/app.js": "./assets/js/app.js?v=0.10.0",
-    "./assets/js/auth.js": "./assets/js/auth.js?v=0.10.0",
-    "./assets/js/chiave.js": "./assets/js/chiave.js?v=0.10.0",
-    "./assets/js/config.js": "./assets/js/config.js?v=0.10.0",
-    "./assets/js/configuratore3d.js": "./assets/js/configuratore3d.js?v=0.10.0",
-    "./assets/js/corpo3d.js": "./assets/js/corpo3d.js?v=0.10.0",
-    "./assets/js/diagnostica.js": "./assets/js/diagnostica.js?v=0.10.0",
-    "./assets/js/distretto3d.js": "./assets/js/distretto3d.js?v=0.10.0",
-    "./assets/js/editor.js": "./assets/js/editor.js?v=0.10.0",
-    "./assets/js/esame.js": "./assets/js/esame.js?v=0.10.0",
-    "./assets/js/esgar.js": "./assets/js/esgar.js?v=0.10.0",
-    "./assets/js/importa.js": "./assets/js/importa.js?v=0.10.0",
-    "./assets/js/inattivita.js": "./assets/js/inattivita.js?v=0.10.0",
-    "./assets/js/intro-avvio.js": "./assets/js/intro-avvio.js?v=0.10.0",
-    "./assets/js/intro.js": "./assets/js/intro.js?v=0.10.0",
-    "./assets/js/media.js": "./assets/js/media.js?v=0.10.0",
-    "./assets/js/nomodule.js": "./assets/js/nomodule.js?v=0.10.0",
-    "./assets/js/pagine.js": "./assets/js/pagine.js?v=0.10.0",
-    "./assets/js/progress.js": "./assets/js/progress.js?v=0.10.0",
-    "./assets/js/prova3d.js": "./assets/js/prova3d.js?v=0.10.0",
-    "./assets/js/referti.js": "./assets/js/referti.js?v=0.10.0",
-    "./assets/js/referto-modello.js": "./assets/js/referto-modello.js?v=0.10.0",
-    "./assets/js/render3d.js": "./assets/js/render3d.js?v=0.10.0",
-    "./assets/js/sb.js": "./assets/js/sb.js?v=0.10.0",
-    "./assets/js/scena3d.js": "./assets/js/scena3d.js?v=0.10.0",
-    "./assets/js/ui.js": "./assets/js/ui.js?v=0.10.0",
-    "./assets/js/zone.js": "./assets/js/zone.js?v=0.10.0"
+    "./assets/js/app.js": "./assets/js/app.js?v=0.11.0",
+    "./assets/js/auth.js": "./assets/js/auth.js?v=0.11.0",
+    "./assets/js/chiave.js": "./assets/js/chiave.js?v=0.11.0",
+    "./assets/js/config.js": "./assets/js/config.js?v=0.11.0",
+    "./assets/js/configuratore3d.js": "./assets/js/configuratore3d.js?v=0.11.0",
+    "./assets/js/corpo3d.js": "./assets/js/corpo3d.js?v=0.11.0",
+    "./assets/js/diagnostica.js": "./assets/js/diagnostica.js?v=0.11.0",
+    "./assets/js/distretto3d.js": "./assets/js/distretto3d.js?v=0.11.0",
+    "./assets/js/editor.js": "./assets/js/editor.js?v=0.11.0",
+    "./assets/js/esame.js": "./assets/js/esame.js?v=0.11.0",
+    "./assets/js/esgar.js": "./assets/js/esgar.js?v=0.11.0",
+    "./assets/js/importa.js": "./assets/js/importa.js?v=0.11.0",
+    "./assets/js/intro-avvio.js": "./assets/js/intro-avvio.js?v=0.11.0",
+    "./assets/js/intro.js": "./assets/js/intro.js?v=0.11.0",
+    "./assets/js/media.js": "./assets/js/media.js?v=0.11.0",
+    "./assets/js/nomodule.js": "./assets/js/nomodule.js?v=0.11.0",
+    "./assets/js/pagine.js": "./assets/js/pagine.js?v=0.11.0",
+    "./assets/js/progress.js": "./assets/js/progress.js?v=0.11.0",
+    "./assets/js/prova3d.js": "./assets/js/prova3d.js?v=0.11.0",
+    "./assets/js/referti.js": "./assets/js/referti.js?v=0.11.0",
+    "./assets/js/referto-modello.js": "./assets/js/referto-modello.js?v=0.11.0",
+    "./assets/js/render3d.js": "./assets/js/render3d.js?v=0.11.0",
+    "./assets/js/sb.js": "./assets/js/sb.js?v=0.11.0",
+    "./assets/js/scena3d.js": "./assets/js/scena3d.js?v=0.11.0",
+    "./assets/js/ui.js": "./assets/js/ui.js?v=0.11.0",
+    "./assets/js/zone.js": "./assets/js/zone.js?v=0.11.0"
   }
 }
 </script>
 <script src="vendor/supabase-js-2.119.2.umd.js"></script>
 <script src="vendor/qrcode-generator-1.4.4.js"></script>
-<script type="module" src="assets/js/app.js?v=0.10.0"></script>
+<script type="module" src="assets/js/app.js?v=0.11.0"></script>
 </body>
 </html>

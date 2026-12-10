@@ -1,7 +1,7 @@
 // MRInsight — accesso con QR: il PC mostra il QR, il telefono registrato come chiave lo approva.
 // Il lavoro delicato (creare la sessione del PC) lo fa l'Edge Function «accesso-qr», lato server.
 
-import { sb, urlFunzione, modoChiave, STORAGE_KEY, FLAG_CHIAVE } from './sb.js';
+import { sb, urlFunzione, modoChiave, rendiChiave, pulisciAccesso } from './sb.js';
 import { SUPABASE_PUBLISHABLE_KEY as SUPABASE_PUBLISHABLE_KEY_ATTIVA } from './config.js';
 
 const INTERVALLO_MS = 2000;
@@ -136,7 +136,7 @@ export function avviaQr(ui, onEntrato) {
       await chiama('conferma', { id, segreto }, data.session.access_token);
     } catch (e) {
       await sb.auth.signOut({ scope: 'local' });
-      sessionStorage.clear();
+      pulisciAccesso();
       stato(`Accesso non confermato: ${e.message}`, 'fail');
       ui.nuovo.hidden = false;
       return;
@@ -174,7 +174,7 @@ function sessionIdCorrente(session) {
 
 export { modoChiave };
 
-/** Registra il browser in uso come chiave e sposta la sessione in localStorage. */
+/** Registra il browser in uso come chiave: la sessione resta anche chiudendo il browser. */
 export async function registraChiave(nome) {
   const { data } = await sb.auth.getSession();
   if (!data.session) throw new Error('Nessuna sessione attiva.');
@@ -182,10 +182,7 @@ export async function registraChiave(nome) {
   if (!sid) throw new Error('Sessione senza identificativo.');
   const { error } = await sb.from('dispositivi').insert({ session_id: sid, nome: nome || 'Telefono' });
   if (error) throw error;
-  const salvata = sessionStorage.getItem(STORAGE_KEY);
-  if (salvata) localStorage.setItem(STORAGE_KEY, salvata);
-  localStorage.setItem(FLAG_CHIAVE, '1');
-  sessionStorage.removeItem(STORAGE_KEY);
+  rendiChiave();
 }
 
 export async function sessioneQuestoDispositivo() {

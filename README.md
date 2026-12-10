@@ -85,7 +85,7 @@ Da quel momento il telefono resta collegato. Proteggilo con il blocco schermo: �
 Come funziona:
 - il QR contiene solo l'identificativo della richiesta; il segreto per ritirare la sessione resta nel PC che l'ha creata;
 - l'Edge Function verifica che chi approva sia un telefono registrato e non revocato, poi crea per il PC una sessione nuova e la registra in `sessioni_approvate`;
-- l'accesso di un PC vale al massimo 12 ore, oltre al logout per inattività e alla chiusura della scheda;
+- l'accesso di un PC approvato dal telefono vale al massimo 12 ore, e finisce prima chiudendo il browser o con «Esci»;
 - in **Sicurezza** vedi i PC collegati (con «Chiudi») e le chiavi (con «Revoca»); una chiave revocata non approva più e non legge più i dati;
 - email e password restano come metodo alternativo («Altri metodi»); per registrare un nuovo telefono serve anche il codice dell'app authenticator.
 
@@ -128,7 +128,7 @@ node tools/versiona.mjs <versione>
 **Accesso automatico** (`accessoStructuRad: true` in `STRUMENTI`, codice in `assets/js/esgar.js`): il tool entra da solo, senza il QR del telefono, anche in una finestra nuova.
 - Il profilo (titolo, nome, cognome) sta nei metadati dell'account Supabase (`user_metadata`). Se manca, il clic sul tool apre prima un piccolo modulo; l'icona accanto al tool («Nome sui referti») lo modifica.
 - Il tool sta sulla stessa origine di MRInsight: quando si entra in MRInsight MRInsight scrive in `localStorage` la sessione del tool (`structurad.esgar.sessione`, `fonte: 'structurad'`) con il profilo; il tool la legge in ogni finestra. L'id del profilo è fisso: `op-` + i primi 12 caratteri dell'id dell'account.
-- La sessione scade dopo 1 ora senza attività (in MRInsight o nel tool), al massimo dopo 12 ore, e si toglie quando si esce da MRInsight (anche per inattività o da un altro dispositivo): il tool esce in ogni finestra.
+- La sessione del tool vale finché è attivo l'accesso unificato StructuRad, al massimo 12 ore, e si toglie quando si esce da MRInsight o da CTomos (o da un altro dispositivo): il tool esce in ogni finestra.
 - Non dà i diritti di amministratore del tool (servono ancora il telefono e il suo codice dispositivo) e non dà accesso ai dati: quelli restano protetti dalla RLS.
 - Il tool sulla stessa origine può leggere i dati del browser di MRInsight: è accettabile perché è codice dell'autore, senza script esterni, ma ogni aggiornamento della copia va fatto solo dal repository del tool.
 
@@ -170,6 +170,17 @@ All'apertura una pila FLAIR assiale scorre per circa un secondo, dai ventricoli 
 - Codice: `assets/js/intro-avvio.js` (nel `<head>`: decide prima del primo disegno), `assets/js/intro.js` e `assets/css/intro.css`. La CSP non ammette stili inline, per cui gli stili si impostano solo da JavaScript.
 - Immagini: `assets/img/intro/`, 11 fette WebP, circa 85 kB in tutto. Vengono da Radiopaedia con licenza CC BY-NC-SA 3.0; l'intro mostra il credito con il link al caso (dettagli nel README della cartella).
 
+## Accesso unificato StructuRad
+
+MRInsight (rm.structurad.it), CTomos (tc.structurad.it) e il tool ESGAR usano **un solo accesso**: entri in un hub e sei dentro anche negli altri.
+
+- La sessione Supabase sta nei cookie `structurad-auth.0`, `.1`, … del dominio `.structurad.it` (`Secure`, `SameSite=Lax`), divisa in pezzi da 3000 caratteri (`assets/js/sb.js`). Fuori da structurad.it (server locale, github.io) resta il comportamento di prima, solo per quell'indirizzo.
+- **PC:** cookie di sessione, spariscono chiudendo il browser. Nessun logout per inattività.
+- **Telefono chiave:** cookie persistenti (400 giorni) più `structurad-chiave=1`: resta collegato e approva i QR di MRInsight e di CTomos.
+- **Esci** (menu del profilo in alto a destra) chiude la sessione e cancella i cookie: si esce da tutte le metodiche. Le altre schede se ne accorgono tornando in primo piano (o entro 15 secondi); una scheda ferma sull'accesso entra da sola se nel frattempo hai fatto l'accesso altrove.
+- Le sessioni salvate prima dell'accesso unificato (`mrinsight-auth`, `ctomos-auth`) passano da sole nei cookie al primo caricamento. Il telefono chiave registrato su rm.structurad.it diventa chiave per tutte le metodiche appena apri rm.structurad.it sul telefono.
+- I cookie viaggiano con le richieste ai siti StructuRad, serviti da GitHub Pages: lo stesso server che pubblica il codice delle app.
+
 ## Nuova versione (cache dei browser)
 
 Prima di ogni pubblicazione: `node tools/versiona.mjs 0.9.1` (con il numero nuovo). Lo strumento aggiunge `?v=<versione>` a tutti i moduli tramite una import map, aggiorna l'impronta nella CSP e scrive `versione.json`. All'apertura il sito legge `versione.json` senza cache e, se la pagina caricata è più vecchia, si ricarica da solo una volta.
@@ -206,7 +217,7 @@ L'indirizzo è **https://rm.structurad.it/** (diagnostica su `https://rm.structu
 
 - Il progetto va in pausa **dopo 1 settimana di inattività**. Si riattiva con un clic dalla dashboard.
 - Il piano Free **non ha backup automatici**: l'esportazione della fase 6 è il tuo backup.
-- Il timeout di inattività lato server è solo su Pro, per questo il logout dopo 1 ora di inattività è gestito dal browser. Ricaricare la pagina non fa uscire; chiudere la scheda sì.
+- Non c'è logout per inattività: si esce con «Esci» dal profilo in alto a destra o chiudendo il browser.
 
 ## Licenze
 

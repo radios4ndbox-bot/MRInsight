@@ -55,7 +55,7 @@ function rinnova() {
   ultimoRinnovo = t;
   const s = leggi();
   if (!s) return;
-  s.scade = Math.min(s.dal + MAX, t + ORA);
+  s.scade = s.dal + MAX;
   try { localStorage.setItem(CHIAVE, JSON.stringify(s)); } catch (_) { /* niente */ }
 }
 
@@ -69,7 +69,7 @@ export async function apriSessioneEsgar() {
   const prima = leggi();
   // stessa persona: si tiene l'inizio, così il massimo di 12 ore vale davvero
   const dal = prima && prima.profilo.id === p.id && prima.scade > t ? prima.dal : t;
-  const s = { profilo: p, dispositivo: 'MRInsight', codice: '', fonte: 'structurad', dal, scade: Math.min(dal + MAX, t + ORA) };
+  const s = { profilo: p, dispositivo: 'MRInsight', codice: '', fonte: 'structurad', dal, scade: dal + MAX };
   try { localStorage.setItem(CHIAVE, JSON.stringify(s)); } catch (_) { /* niente */ }
   ultimoRinnovo = t;
   if (!ascolto) {

@@ -1,9 +1,8 @@
 // MRInsight — applicazione: accesso con TOTP, RLS, sessione non persistente, area MRI progress.
 
-import { sb, configurato, messaggioErrore } from './sb.js';
+import { sb, configurato, messaggioErrore, sessioneSalvata, pulisciAccesso } from './sb.js';
 import { APP } from './config.js';
 import * as auth from './auth.js';
-import * as inattivita from './inattivita.js';
 import { inserisciLogo, ICONE, copiaTesto } from './ui.js';
 import { apriProgress, salvaInSospeso } from './progress.js';
 import * as chiave from './chiave.js';
@@ -29,9 +28,9 @@ function mostraVista(nome) {
   document.querySelectorAll('.vista').forEach((v) => { v.hidden = v.dataset.vista !== nome; });
   const privata = ROTTE_PRIVATE.includes(nome);
   $('navDock').hidden = !privata;
-  $('pillSessione').hidden = !privata || chiave.modoChiave;
   if (nome !== 'login') chiave.fermaQr();
-  $('btnEsci').hidden = !(privata || nome === 'mfa' || nome === 'registra');
+  $('profilo').hidden = !(privata || nome === 'mfa' || nome === 'registra');
+  chiudiMenuProfilo();
   if (privata) aggiornaDock(nome);
   const fuoco = document.querySelector(`.vista[data-vista="${nome}"] input:not([type=hidden])`);
   if (fuoco) setTimeout(() => fuoco.focus(), 60);
@@ -88,11 +87,6 @@ async function instrada() {
   if (!configurato) return mostraVista('config');
   stato.approva = idApprovaDaHash() || stato.approva;
 
-  if (!chiave.modoChiave && inattivita.giaScaduta()) {
-    await esci('local', 'Sessione chiusa per inattività.');
-    return;
-  }
-
   const sessione = await auth.sessioneCorrente();
   if (stato.approva) return mostraApprova(stato.approva);
   if (!sessione) return vaiAlLogin();
@@ -109,8 +103,6 @@ async function instrada() {
 
 function vaiAlLogin(msg = '', tipo = '') {
   stato.dentro = false;
-  inattivita.ferma();
-  $('bannerInattivita').hidden = true;
   if (location.hash) history.replaceState(null, '', location.pathname);
   $('formLogin').reset();
   messaggio('msgLogin', msg, tipo);
@@ -126,7 +118,6 @@ function mostraPannelloLogin(quale) {
     chiave.avviaQr({
       img: $('qrImmagine'), attesa: $('qrAttesa'), codice: $('qrCodice'), stato: $('qrStato'), nuovo: $('btnNuovoQr'),
     }, async () => {
-      inattivita.registraAttivita();
       toast('Accesso approvato dal telefono');
       await instrada();
     });
@@ -141,7 +132,7 @@ function mostraPannelloLogin(quale) {
 async function mostraApprova(id) {
   const conSessione = !!(await auth.sessioneCorrente().catch(() => null));
   mostraVista('approva');
-  $('btnEsci').hidden = true;
+  $('profilo').hidden = true;
   $('dettagliApprova').hidden = true;
   $('subApprova').textContent = 'Controlla che il codice sia lo stesso mostrato sul PC.';
   messaggio('msgApprova', '');
@@ -195,7 +186,6 @@ async function suLogin(ev) {
   try {
     await auth.accedi(email, password);
     $('inPassword').value = '';
-    inattivita.registraAttivita();
     await instrada();
   } catch (e) {
     messaggio('msgLogin', messaggioErrore(e), 'fail');
@@ -286,7 +276,6 @@ async function suCodiceAvanzate(ev) {
   occupato(btn, true);
   try {
     await auth.verificaCodice($('selFattoreAvanzate').value, codice);
-    inattivita.registraAttivita();
     if (codiceInCorso) codiceInCorso(true);
   } catch (e) {
     messaggio('msgCodice', messaggioErrore(e), 'fail');
@@ -358,11 +347,7 @@ async function mostraPrimaRegistrazione() {
 async function entra() {
   stato.dentro = true;
   await apriSessioneEsgar();          // il tool ESGAR (retto/) si apre già con il nome dell'account
-  if (!chiave.modoChiave) inattivita.avvia({
-    avviso: (s) => { $('bannerInattivita').hidden = false; $('secondiInattivita').textContent = s; $('pillSessione').classList.add('scade'); },
-    ripreso: () => { $('bannerInattivita').hidden = true; $('pillSessione').classList.remove('scade'); },
-    scaduto: () => esci('local', 'Sessione chiusa dopo 1 ora di inattività.'),
-  });
+  await mostraProfilo();
   if (!ROTTE_PRIVATE.includes(rottaCorrente())) location.hash = `#/${ROTTA_INIZIALE}`;
   else await suRotta();
 }
@@ -690,20 +675,58 @@ async function esci(scope = 'local', motivo = '', chiesto = false) {
   try {
     await auth.esci(scope);
   } catch (_) { /* la sessione locale è comunque cancellata */ }
-  inattivita.azzera();
   vaiAlLogin(motivo || (scope === 'global' ? 'Sei uscito da tutti i dispositivi.' : 'Sei uscito.'));
 }
 
-// ───────────────────────── tempo residuo nella barra ─────────────────────────
+// ───────────────────────── profilo in alto a destra ─────────────────────────
 
-setInterval(() => {
-  if (!stato.dentro) return;
-  const u = inattivita.ultimaAttivita() ?? Date.now();
-  const resta = Math.max(0, inattivita.LIMITE_MS - (Date.now() - u));
-  const m = Math.floor(resta / 60000);
-  const s = Math.floor((resta % 60000) / 1000);
-  $('pillTempo').textContent = `${m}:${String(s).padStart(2, '0')}`;
-}, 1000);
+function chiudiMenuProfilo() {
+  const m = $('menuProfilo');
+  if (!m || m.hidden) return;
+  m.hidden = true;
+  $('btnProfilo').setAttribute('aria-expanded', 'false');
+}
+
+function apriMenuProfilo() {
+  $('menuProfilo').hidden = false;
+  $('btnProfilo').setAttribute('aria-expanded', 'true');
+  const primo = $('menuProfilo').querySelector('.profilo-voce');
+  if (primo) primo.focus();
+}
+
+async function mostraProfilo() {
+  let user = null;
+  try { ({ data: { user } } = await sb.auth.getUser()); } catch (_) { user = null; }
+  const m = (user && user.user_metadata) || {};
+  const email = (user && user.email) || '';
+  const nome = [m.nome, m.cognome].filter(Boolean).join(' ');
+  const iniziali = nome ? `${(m.nome || '')[0] || ''}${(m.cognome || '')[0] || ''}` : email.slice(0, 2);
+  $('profiloIniziali').textContent = (iniziali || '··').toUpperCase();
+  $('profiloNome').textContent = nome ? (m.titolo ? `${m.titolo} ${nome}` : nome) : 'Account StructuRad';
+  $('profiloEmail').textContent = email;
+}
+
+// ───────────────────────── accesso condiviso fra le metodiche ─────────────────────────
+//
+// Uscita o ingresso fatti in un altro hub (o in un'altra scheda): quando la scheda torna
+// in primo piano si allinea alla sessione salvata nel browser.
+
+let allineamento = null;
+function allinea() {
+  if (allineamento || document.hidden) return;
+  allineamento = (async () => {
+    const salvata = sessioneSalvata();
+    if (stato.dentro && !salvata) {
+      chiudiSessioneEsgar();
+      vaiAlLogin('Sei uscito (da questa o da un\'altra metodica StructuRad).');
+    } else if (!stato.dentro && salvata && !$('viste').querySelector('[data-vista="login"]').hidden) {
+      await instrada();
+    }
+  })().catch(() => {}).finally(() => { allineamento = null; });
+}
+document.addEventListener('visibilitychange', allinea);
+window.addEventListener('focus', allinea);
+setInterval(() => { if (stato.dentro) allinea(); }, 15000);
 
 // ───────────────────────── avvio ─────────────────────────
 
@@ -714,8 +737,11 @@ function collega() {
     e.target.value = soloCifre(e.target.value);
     if (e.target.value.length === 6) $('formMfa').requestSubmit();
   });
-  $('btnEsci').addEventListener('click', () => esci('local', '', true));
-  $('btnResta').addEventListener('click', () => inattivita.prolunga());
+  $('btnEsci').addEventListener('click', () => { chiudiMenuProfilo(); esci('local', '', true); });
+  $('btnProfilo').addEventListener('click', (e) => { e.stopPropagation(); if ($('menuProfilo').hidden) apriMenuProfilo(); else chiudiMenuProfilo(); });
+  $('menuProfilo').addEventListener('click', (e) => { if (e.target.closest('a')) chiudiMenuProfilo(); });
+  document.addEventListener('click', (e) => { if (!e.target.closest('#profilo')) chiudiMenuProfilo(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('menuProfilo').hidden) { chiudiMenuProfilo(); $('btnProfilo').focus(); } });
   $('btnAggiungiFattore').addEventListener('click', () => apriNuovoFattore(true));
   $('btnAvviaFattore').addEventListener('click', avviaNuovoFattore);
   $('btnAnnullaFattore').addEventListener('click', annullaNuovoFattore);
@@ -760,9 +786,8 @@ function collega() {
       // es. token revocato da «Esci da tutti i dispositivi» su un altro PC
       if (evento === 'SIGNED_OUT' && stato.dentro) {
         chiudiSessioneEsgar();
-        inattivita.azzera();
         sessionStorage.clear();
-        try { localStorage.removeItem('mrinsight-auth'); localStorage.removeItem('mrinsight.chiave'); } catch (_) { /* niente */ }
+        pulisciAccesso();
         vaiAlLogin('Sessione terminata.');
       }
     });

@@ -6105,6 +6105,8 @@ const VERSIONE = '2026-10-14 · le tue frasi';
 const SESSIONE_KEY = 'structurad.esgar.sessione';
 /* il tool pubblicato dentro MRInsight, su rm.structurad.it/retto/: lì vale l'accesso StructuRad */
 function suStructurad(){ return location.origin === 'https://rm.structurad.it'; }
+/* accesso unificato StructuRad: la sessione degli hub sta nei cookie «structurad-auth.N» del dominio */
+function accessoStructuradAttivo(){ return /(^|;\s*)structurad-auth\.0=/.test(document.cookie); }
 const SESSIONE_ORE = 12;
 const QR_MINUTI = 5;
 const TEL_PUBBLICO = 'https://radios4ndbox-bot.github.io/Tool-beta-RM-Rectal/telefono.html';
@@ -6206,7 +6208,7 @@ let accesso = null;          // { a, chiudi, scade } mentre il QR è a schermo
 function leggiSessione(){
   try {
     const s = JSON.parse(localStorage.getItem(SESSIONE_KEY) || 'null');
-    if (!s || !Canale.profiloValido(s.profilo) || !(s.scade > Date.now()) || (s.fonte === 'structurad' && !suStructurad())) {
+    if (!s || !Canale.profiloValido(s.profilo) || !(s.scade > Date.now()) || (s.fonte === 'structurad' && (!suStructurad() || !accessoStructuradAttivo()))) {
       localStorage.removeItem(SESSIONE_KEY);
       return null;
     }
@@ -6421,10 +6423,20 @@ function fineAccessoStructurad(){
     ultimo = t;
     const s = leggiSessione();                      // rilette: un'altra finestra può averla cambiata o chiusa
     if (!s || s.fonte !== 'structurad') return;
-    s.scade = Math.min(s.dal + MAX, t + ORA);
+    s.scade = s.dal + MAX;                          // nessun limite di inattività: vale l'accesso StructuRad
     scriviSessione(s);
   }
   ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach((ev) => addEventListener(ev, rinnova, { passive: true, capture: true }));
+  // «Esci» da un hub StructuRad (anche CTomos) toglie i cookie: il tool se ne accorge tornando in primo piano
+  function controllaStructurad(){
+    if (document.hidden || !sessione || sessione.fonte !== 'structurad' || accessoStructuradAttivo()) return;
+    localStorage.removeItem(SESSIONE_KEY);
+    sessione = null;
+    fineAccessoStructurad();
+  }
+  document.addEventListener('visibilitychange', controllaStructurad);
+  addEventListener('focus', controllaStructurad);
+  setInterval(controllaStructurad, 15000);
   // MRInsight o un'altra finestra del tool hanno cambiato l'accesso
   addEventListener('storage', (e) => {
     if (e.key !== SESSIONE_KEY && e.key !== null) return;
