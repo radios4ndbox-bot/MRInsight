@@ -7,7 +7,7 @@
 //   #/progress/<zona>/<esame>[/<pag>] appunti di un esame
 
 import { sb, messaggioErrore } from './sb.js';
-import { ZONE, zonaDa } from './zone.js';
+import { ZONE, zonaDa, AVATAR, MODELLI_EXTRA, avatarScelto, scegliAvatar, modelloZona, fonteModello } from './zone.js';
 import { apriEsame, salvaInSospeso } from './esame.js';
 import { STRUMENTI, METODICA } from './config.js';
 import { collegaStrumento } from './referti.js';
@@ -20,8 +20,9 @@ const ICONA_CESTINO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor
 let corpo = null;          // mappa 3D del corpo (null se non disponibile)
 let preparato = false;
 let zonaAttiva = null;
+let avatar = avatarScelto();  // 'uomo' | 'donna', ricordato nel browser
 let avvisa = () => {};
-const distretto = { zona: null, scena: null, caricamento: null, selezione: null, modulo: null, appunti: new Map() };
+const distretto = { zona: null, modello: null, scena: null, caricamento: null, selezione: null, modulo: null, appunti: new Map() };
 
 const vaiA = (h) => { if (location.hash !== h) location.hash = h; };
 const vai = (id) => vaiA(id ? `#/progress/${id}` : '#/progress');
@@ -145,14 +146,30 @@ let elencoDistretto = null;
 
 // ───────────────────────── mappa del corpo ─────────────────────────
 
+function segnaAvatar(box, a) {
+  box.querySelectorAll('[data-avatar]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.avatar === a)));
+}
+
+let montaggio = 0;
 async function montaMappa() {
   const stato = $('statoMappa');
+  const turno = ++montaggio;
+  segnaAvatar($('switchAvatar'), avatar);
+  $('fonteMappa').textContent = AVATAR[avatar].fonte;
+  if (corpo) { corpo.distruggi(); corpo = null; }
+  $('mappaCorpo').querySelectorAll('.corpo3d-canvas, .corpo3d-etichetta').forEach((x) => x.remove());
+  $('mappaCorpo').classList.remove('senza-3d');
+  stato.hidden = false;
+  stato.textContent = 'Caricamento del modello…';
   try {
     const { montaCorpo3D } = await import('./corpo3d.js');
-    corpo = await montaCorpo3D($('mappaCorpo'), {
+    const c = await montaCorpo3D($('mappaCorpo'), {
+      avatar,
       onZona: (id) => vai(id),
       onPassaggio: (id) => evidenziaChip(id),
     });
+    if (turno !== montaggio) { c.distruggi(); return; } // nel frattempo si è cambiato avatar
+    corpo = c;
     stato.hidden = true;
     if (zonaAttiva) corpo.seleziona(zonaAttiva);
   } catch (e) {
@@ -184,10 +201,20 @@ function evidenziaChip(id) {
   document.querySelectorAll('.zona-chip').forEach((b) => b.classList.toggle('evidenziata', b.dataset.zona === id));
 }
 
+/** Cambia l'avatar della mappa (e dei distretti con due modelli, come la pelvi). */
+async function cambiaAvatar(a) {
+  if (a === avatar) return;
+  avatar = a;
+  scegliAvatar(a);
+  await montaMappa();
+}
+
 async function mostraZona(id) {
   zonaAttiva = id;
-  if (corpo) corpo.seleziona(id);
   const z = zonaDa(id);
+  // il seno c'è solo nell'avatar femminile
+  if (z && z.avatar && z.avatar !== avatar) await cambiaAvatar(z.avatar);
+  else if (corpo) corpo.seleziona(id);
   $('titoloZona').textContent = z ? z.nome : 'Zone';
   $('numZona').textContent = z ? String(ZONE.indexOf(z) + 1).padStart(2, '0') : '—';
   $('elencoZone').hidden = !!z;
@@ -386,8 +413,15 @@ async function mostraDistretto(id) {
     return a;
   }));
   elencoDistretto.carica(id);
-  if (distretto.zona === id) return;
+  // pelvi: modello maschile o femminile secondo l'avatar; seno: solo femminile
+  const varianti = MODELLI_EXTRA.some((m) => m.zona === id);
+  $('switchAvatarDistretto').hidden = !varianti;
+  segnaAvatar($('switchAvatarDistretto'), avatar);
+  const modello = modelloZona(id, avatar);
+  $('fonteDistretto').textContent = fonteModello(modello);
+  if (distretto.zona === id && distretto.modello === modello) return;
   distretto.zona = id;
+  distretto.modello = modello;
   distretto.selezione = null;
   $('btnIsolata').hidden = true;
   $('cardAppuntiStruttura').hidden = true;
@@ -402,16 +436,16 @@ async function mostraDistretto(id) {
   try {
     const mod = await import('./distretto3d.js');
     distretto.modulo = mod;
-    const scena = await mod.montaDistretto3D($('modelloDistretto'), id, {
+    const scena = await mod.montaDistretto3D($('modelloDistretto'), modello, {
       onPassaggio: (p) => evidenziaVoce(p),
       onClic: (p) => scegliStruttura(p),
     });
-    if (distretto.zona !== id) { scena.distruggi(); return; } // nel frattempo si è cambiato distretto
+    if (distretto.modello !== modello) { scena.distruggi(); return; } // nel frattempo si è cambiato distretto
     distretto.scena = scena;
     stato.hidden = true;
     disegnaLegenda(scena, mod.CATEGORIE, mod.coloreParte);
   } catch (e) {
-    distretto.zona = null; // al prossimo ingresso si riprova
+    distretto.zona = null; distretto.modello = null; // al prossimo ingresso si riprova
     $('modelloDistretto').classList.add('senza-3d');
     stato.textContent = `Modello 3D non disponibile su questo PC (${e && e.message ? e.message : e}).`;
   }
@@ -431,6 +465,16 @@ export async function apriProgress({ toast }) {
     $('btnApriDistretto').addEventListener('click', () => zonaAttiva && vaiDistretto(zonaAttiva));
     $('btnVistaDistretto').addEventListener('click', () => scegliStruttura(null));
     $('btnIsolata').addEventListener('click', () => scegliStruttura(null));
+    $('switchAvatar').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-avatar]');
+      if (b) cambiaAvatar(b.dataset.avatar);
+    });
+    $('switchAvatarDistretto').addEventListener('click', async (e) => {
+      const b = e.target.closest('[data-avatar]');
+      if (!b || b.dataset.avatar === avatar) return;
+      await cambiaAvatar(b.dataset.avatar);
+      if (distretto.zona) await mostraDistretto(distretto.zona);
+    });
     montaMappa();
   }
   const h = leggiHash();

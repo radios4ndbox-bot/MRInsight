@@ -16,3 +16,12 @@
 Per i distretti sono state usate anche le strutture dell'albero IS-A (muscoli, tendini, nuclei encefalici), ritagliate attorno al distretto.
 
 Gli script sono in `tools/build-corpo.mjs` e `tools/build-distretti.mjs`.
+
+## Avatar femminile, seno e pelvi femminile
+
+`corpo-donna.bin`, `distretti/seno.bin` e `distretti/pelvi-donna.bin` sono ricavati dal **Human Reference Atlas** (HuBMAP, National Institutes of Health), *3D Reference Organ Set United, Female* v1.10, distribuito con licenza [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/).
+
+- Fonte: https://cdn.humanatlas.io/digital-objects/ref-organ/united-female/v1.10/assets/3d-vh-f-united.glb (https://humanatlas.io)
+- Citazione: Börner K. et al., *Anatomical structures, cell types and biomarkers of the Human Reference Atlas*, Nat Cell Biol. 2021;23:1117–28, doi:10.1038/s41556-021-00788-6.
+
+**Modifiche:** selezionate la pelle, alcune ossa e 10 gruppi di strutture per l'avatar; per i distretti le strutture di mammella e pelvi femminile; coordinate convertite in millimetri, mesh semplificate con meshoptimizer e quantizzate a 16 bit nello stesso formato degli altri modelli. Lo script è `tools/build-donna.mjs`.

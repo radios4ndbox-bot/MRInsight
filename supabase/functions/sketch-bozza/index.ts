@@ -48,7 +48,7 @@ const METODICHE: Record<string, string> = {
 };
 // distretti RM: gli stessi di assets/js/zone.js
 const DISTRETTI: Record<string, string> = {
-  neuro: 'Neuro', rachide: 'Rachide', spalla: 'Spalla', 'gomito-polso': 'Gomito, polso e mano',
+  neuro: 'Neuro', rachide: 'Rachide', spalla: 'Spalla', 'gomito-polso': 'Gomito, polso e mano', seno: 'Seno',
   cuore: 'Cuore', fegato: 'Fegato e vie biliari', pancreas: 'Pancreas', reni: 'Reni', pelvi: 'Pelvi',
   anca: 'Anca', ginocchio: 'Ginocchio', caviglia: 'Caviglia e piede',
 };

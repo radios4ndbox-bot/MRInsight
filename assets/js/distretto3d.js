@@ -1,5 +1,6 @@
 // MRInsight — modello 3D di un distretto (ossa, muscoli, tendini, organi), interattivo.
-// Modelli: assets/models/distretti/<zona>.bin, ricavati da BodyParts3D (© DBCLS, CC BY 4.0).
+// Modelli: assets/models/distretti/<modello>.bin, ricavati da BodyParts3D (© DBCLS, CC BY 4.0);
+// seno e pelvi-donna dal Human Reference Atlas (HuBMAP, NIH, CC BY 4.0).
 
 import { creaScena } from './scena3d.js';
 import { APP } from './config.js';
@@ -25,6 +26,10 @@ const COLORI_ORGANI = {
   duodeno: [0.88, 0.62, 0.52], prostata: [0.86, 0.56, 0.50], vescicole: [0.92, 0.78, 0.55], vescica: [0.96, 0.84, 0.52],
   retto: [0.80, 0.50, 0.46], 'rene-destro': [0.66, 0.30, 0.28], 'rene-sinistro': [0.66, 0.30, 0.28], surreni: [0.94, 0.70, 0.30],
   ipofisi: [0.86, 0.50, 0.62],
+  // seno
+  lobi: [0.92, 0.58, 0.64], capezzolo: [0.76, 0.44, 0.40], grasso: [0.98, 0.84, 0.50],
+  // pelvi femminile
+  utero: [0.84, 0.46, 0.54], cervice: [0.74, 0.36, 0.48], ovaie: [0.96, 0.74, 0.58], tube: [0.90, 0.60, 0.64], vagina: [0.80, 0.50, 0.56], sigma: [0.80, 0.50, 0.46],
 };
 
 // punto di vista iniziale per distretto (lato destro per gli arti: vista antero-laterale)
@@ -41,6 +46,8 @@ const VISTE = {
   anca: { yaw: 0.45, pitch: 0.08, distanza: 2.1 },
   ginocchio: { yaw: 0.6, pitch: 0.06, distanza: 2.1 },
   caviglia: { yaw: 1.1, pitch: 0.15, distanza: 2.6 },
+  seno: { yaw: -0.45, pitch: 0.12, distanza: 2.0 },
+  'pelvi-donna': { yaw: -0.5, pitch: 0.15, distanza: 2.0 },
 };
 
 export function coloreParte(p) {

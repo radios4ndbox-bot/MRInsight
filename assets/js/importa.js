@@ -14,7 +14,7 @@
 
 import { METODICA } from './config.js';
 import { sb } from './sb.js';
-import { zonaDa } from './zone.js';
+import { zonaDa, modelloValido } from './zone.js';
 import { TIPI, pulisci, urlSicuro } from './editor.js';
 import * as db from './pagine.js';
 import { normalizza as normalizzaReferto } from './referto-modello.js';
@@ -47,7 +47,7 @@ function blocco(b) {
   if (b.type === 'vista3d' || b.type === 'immagine') { delete out.html; out.didascalia = pulisci(String(b.didascalia ?? '')); }
   if (b.type === 'vista3d') {
     const slug = (x) => typeof x === 'string' && /^[a-z0-9-]{1,40}$/.test(x);
-    out.zona = zonaDa(b.zona) ? b.zona : 'spalla';
+    out.zona = modelloValido(b.zona) ? b.zona : 'spalla';
     out.evidenzia = (Array.isArray(b.evidenzia) ? b.evidenzia : []).filter(slug).slice(0, 8);
     const v = b.vista && typeof b.vista === 'object' ? b.vista : null;
     if (v) {

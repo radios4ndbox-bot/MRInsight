@@ -1,12 +1,14 @@
 // MRInsight — mappa 3D del corpo: fissa, con zoom scenico sulla zona scelta.
-// Modello: assets/models/corpo.bin, ricavato da BodyParts3D (© DBCLS, CC BY 4.0).
+// Avatar: uomo = assets/models/corpo.bin da BodyParts3D (© DBCLS, CC BY 4.0);
+//         donna = assets/models/corpo-donna.bin dal Human Reference Atlas (HuBMAP, NIH, CC BY 4.0).
 //
-// montaCorpo3D(contenitore, { onZona, onPassaggio }) → { seleziona, evidenzia, reimposta, distruggi, zone }
+// montaCorpo3D(contenitore, { avatar, onZona, onPassaggio }) → { seleziona, evidenzia, reimposta, distruggi, zone, avatar }
 
 import { creaScena } from './scena3d.js';
 import { APP } from './config.js';
+import { AVATAR } from './zone.js';
 
-const URL_MODELLO = new URL(`../models/corpo.bin?v=${encodeURIComponent(APP.versione)}`, import.meta.url);
+const urlModello = (avatar) => new URL(`../models/${AVATAR[avatar].file}?v=${encodeURIComponent(APP.versione)}`, import.meta.url);
 
 const STILE = {
   pelle: { colore: [0.18, 0.49, 0.88], alpha: 0.05, rim: 0.8, trasparente: true, selezionabile: false, ordine: 0 },
@@ -14,8 +16,9 @@ const STILE = {
   zona: { colore: [0.62, 0.71, 0.87], rim: 0.2, colorePassaggio: [0.18, 0.49, 0.88], coloreSelezione: [0.07, 0.23, 0.55] },
 };
 
-export async function montaCorpo3D(contenitore, { onZona = () => {}, onPassaggio = () => {} } = {}) {
-  const scena = await creaScena(contenitore, URL_MODELLO, {
+export async function montaCorpo3D(contenitore, { avatar = 'uomo', onZona = () => {}, onPassaggio = () => {} } = {}) {
+  if (!AVATAR[avatar]) avatar = 'uomo';
+  const scena = await creaScena(contenitore, urlModello(avatar), {
     stile: (p) => STILE[p.ruolo] || STILE.zona,
     interattivo: false,
     vista: { yaw: -0.3, pitch: 0.06, distanza: 2.2 },
@@ -23,8 +26,12 @@ export async function montaCorpo3D(contenitore, { onZona = () => {}, onPassaggio
     onClic: (id) => onZona(id),
   });
 
+  const ids = new Set(scena.parti.filter((p) => p.ruolo === 'zona').map((p) => p.id));
   return {
+    avatar,
     zone: scena.parti.filter((p) => p.ruolo === 'zona'),
+    /** true se la zona c'è in questo avatar */
+    haZona: (id) => ids.has(id),
     fonte: scena.fonte,
     /** Seleziona una zona con zoom scenico e leggera rotazione; null torna alla vista intera. */
     seleziona(id) {

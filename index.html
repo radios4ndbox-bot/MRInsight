@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-rnhwEKcdPyMEViiryVEL8nscc6F1I2Zy7HxwCjIRU3k='; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.supabase.co; connect-src 'self' https://*.supabase.co wss://*.supabase.co; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-GOMrogP+Adcpnmt5Gfs0jlx2KDvyHq5ncrr4feXVBGg='; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.supabase.co; connect-src 'self' https://*.supabase.co wss://*.supabase.co; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
 <title>MRInsight · by StructuRad</title>
@@ -181,8 +181,12 @@
         <button class="corpo3d-reimposta" id="btnVistaIniziale" type="button" title="Torna alla vista intera">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>
           Vista iniziale</button>
+        <div class="avatar-switch" id="switchAvatar" role="group" aria-label="Avatar della mappa">
+          <button type="button" data-avatar="uomo" aria-pressed="true">Uomo</button>
+          <button type="button" data-avatar="donna" aria-pressed="false">Donna</button>
+        </div>
         <div class="corpo3d-aiuto">clicca una zona per avvicinarti</div>
-        <div class="corpo3d-fonte">Modello: BodyParts3D © DBCLS · CC BY 4.0</div>
+        <div class="corpo3d-fonte" id="fonteMappa">Modello: BodyParts3D © DBCLS · CC BY 4.0</div>
       </div>
       <aside class="card pop-section pannello-zona">
         <div class="card-head">
@@ -224,8 +228,12 @@
           <button class="corpo3d-reimposta" id="btnVistaDistretto" type="button" title="Vista iniziale (anche con doppio clic)">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>
             Vista iniziale</button>
+          <div class="avatar-switch" hidden id="switchAvatarDistretto" role="group" aria-label="Modello maschile o femminile">
+            <button type="button" data-avatar="uomo" aria-pressed="true">Uomo</button>
+            <button type="button" data-avatar="donna" aria-pressed="false">Donna</button>
+          </div>
           <div class="corpo3d-aiuto">trascina per ruotare · rotella per lo zoom · clic su una struttura per isolarla</div>
-          <div class="corpo3d-fonte">Modello: BodyParts3D © DBCLS · CC BY 4.0</div>
+          <div class="corpo3d-fonte" id="fonteDistretto">Modello: BodyParts3D © DBCLS · CC BY 4.0</div>
           <button class="isolata" id="btnIsolata" type="button" hidden title="Mostra di nuovo tutte le strutture">
             <span class="isolata-pallino"></span><span id="nomeIsolata"></span>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
@@ -541,37 +549,37 @@
 <script type="importmap">
 {
   "imports": {
-    "./assets/js/app.js": "./assets/js/app.js?v=0.11.0",
-    "./assets/js/auth.js": "./assets/js/auth.js?v=0.11.0",
-    "./assets/js/chiave.js": "./assets/js/chiave.js?v=0.11.0",
-    "./assets/js/config.js": "./assets/js/config.js?v=0.11.0",
-    "./assets/js/configuratore3d.js": "./assets/js/configuratore3d.js?v=0.11.0",
-    "./assets/js/corpo3d.js": "./assets/js/corpo3d.js?v=0.11.0",
-    "./assets/js/diagnostica.js": "./assets/js/diagnostica.js?v=0.11.0",
-    "./assets/js/distretto3d.js": "./assets/js/distretto3d.js?v=0.11.0",
-    "./assets/js/editor.js": "./assets/js/editor.js?v=0.11.0",
-    "./assets/js/esame.js": "./assets/js/esame.js?v=0.11.0",
-    "./assets/js/esgar.js": "./assets/js/esgar.js?v=0.11.0",
-    "./assets/js/importa.js": "./assets/js/importa.js?v=0.11.0",
-    "./assets/js/intro-avvio.js": "./assets/js/intro-avvio.js?v=0.11.0",
-    "./assets/js/intro.js": "./assets/js/intro.js?v=0.11.0",
-    "./assets/js/media.js": "./assets/js/media.js?v=0.11.0",
-    "./assets/js/nomodule.js": "./assets/js/nomodule.js?v=0.11.0",
-    "./assets/js/pagine.js": "./assets/js/pagine.js?v=0.11.0",
-    "./assets/js/progress.js": "./assets/js/progress.js?v=0.11.0",
-    "./assets/js/prova3d.js": "./assets/js/prova3d.js?v=0.11.0",
-    "./assets/js/referti.js": "./assets/js/referti.js?v=0.11.0",
-    "./assets/js/referto-modello.js": "./assets/js/referto-modello.js?v=0.11.0",
-    "./assets/js/render3d.js": "./assets/js/render3d.js?v=0.11.0",
-    "./assets/js/sb.js": "./assets/js/sb.js?v=0.11.0",
-    "./assets/js/scena3d.js": "./assets/js/scena3d.js?v=0.11.0",
-    "./assets/js/ui.js": "./assets/js/ui.js?v=0.11.0",
-    "./assets/js/zone.js": "./assets/js/zone.js?v=0.11.0"
+    "./assets/js/app.js": "./assets/js/app.js?v=0.12.0",
+    "./assets/js/auth.js": "./assets/js/auth.js?v=0.12.0",
+    "./assets/js/chiave.js": "./assets/js/chiave.js?v=0.12.0",
+    "./assets/js/config.js": "./assets/js/config.js?v=0.12.0",
+    "./assets/js/configuratore3d.js": "./assets/js/configuratore3d.js?v=0.12.0",
+    "./assets/js/corpo3d.js": "./assets/js/corpo3d.js?v=0.12.0",
+    "./assets/js/diagnostica.js": "./assets/js/diagnostica.js?v=0.12.0",
+    "./assets/js/distretto3d.js": "./assets/js/distretto3d.js?v=0.12.0",
+    "./assets/js/editor.js": "./assets/js/editor.js?v=0.12.0",
+    "./assets/js/esame.js": "./assets/js/esame.js?v=0.12.0",
+    "./assets/js/esgar.js": "./assets/js/esgar.js?v=0.12.0",
+    "./assets/js/importa.js": "./assets/js/importa.js?v=0.12.0",
+    "./assets/js/intro-avvio.js": "./assets/js/intro-avvio.js?v=0.12.0",
+    "./assets/js/intro.js": "./assets/js/intro.js?v=0.12.0",
+    "./assets/js/media.js": "./assets/js/media.js?v=0.12.0",
+    "./assets/js/nomodule.js": "./assets/js/nomodule.js?v=0.12.0",
+    "./assets/js/pagine.js": "./assets/js/pagine.js?v=0.12.0",
+    "./assets/js/progress.js": "./assets/js/progress.js?v=0.12.0",
+    "./assets/js/prova3d.js": "./assets/js/prova3d.js?v=0.12.0",
+    "./assets/js/referti.js": "./assets/js/referti.js?v=0.12.0",
+    "./assets/js/referto-modello.js": "./assets/js/referto-modello.js?v=0.12.0",
+    "./assets/js/render3d.js": "./assets/js/render3d.js?v=0.12.0",
+    "./assets/js/sb.js": "./assets/js/sb.js?v=0.12.0",
+    "./assets/js/scena3d.js": "./assets/js/scena3d.js?v=0.12.0",
+    "./assets/js/ui.js": "./assets/js/ui.js?v=0.12.0",
+    "./assets/js/zone.js": "./assets/js/zone.js?v=0.12.0"
   }
 }
 </script>
 <script src="vendor/supabase-js-2.119.2.umd.js"></script>
 <script src="vendor/qrcode-generator-1.4.4.js"></script>
-<script type="module" src="assets/js/app.js?v=0.11.0"></script>
+<script type="module" src="assets/js/app.js?v=0.12.0"></script>
 </body>
 </html>

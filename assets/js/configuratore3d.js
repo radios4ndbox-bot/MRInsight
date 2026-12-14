@@ -1,7 +1,7 @@
 // MRInsight — configuratore di una «Vista 3D» degli appunti: scegli distretto, angolo e strutture evidenziate.
 // apriConfiguratore({ zona, evidenzia, vista }) → Promise<{ zona, evidenzia, vista } | null>
 
-import { ZONE, zonaDa } from './zone.js';
+import { ZONE, MODELLI_EXTRA, modelloValido } from './zone.js';
 import { montaDistretto3D } from './distretto3d.js';
 import { stileVista, PALETTE, rgb } from './render3d.js';
 
@@ -9,7 +9,7 @@ const MAX_EVIDENZIATE = PALETTE.length;
 
 export function apriConfiguratore(iniziale = {}) {
   return new Promise((risolvi) => {
-    let zona = zonaDa(iniziale.zona) ? iniziale.zona : 'spalla';
+    let zona = modelloValido(iniziale.zona) ? iniziale.zona : 'spalla';
     let evidenzia = Array.isArray(iniziale.evidenzia) ? [...iniziale.evidenzia] : [];
     let scena = null;
     let primaVolta = true;
@@ -38,7 +38,7 @@ export function apriConfiguratore(iniziale = {}) {
     document.body.appendChild(sfondo);
     const $ = (sel) => sfondo.querySelector(sel);
     const select = $('select');
-    ZONE.forEach((z) => select.appendChild(new Option(z.nome, z.id, false, z.id === zona)));
+    [...ZONE, ...MODELLI_EXTRA].forEach((z) => select.appendChild(new Option(z.nome, z.id, false, z.id === zona)));
 
     function aggiornaElenco() {
       const box = $('.conf-elenco');

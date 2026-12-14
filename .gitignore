@@ -19,3 +19,7 @@ MRInsight-backup-*
 
 # file di appunti da importare: contenuti, non codice
 contenuti/
+
+# libri e materiale di studio (protetti da copyright): mai nel repository
+Materiale x MRinsight/
+*.pdf

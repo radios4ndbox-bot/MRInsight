@@ -16,8 +16,9 @@ assets/css/                stile StructuRad in blu
 assets/js/config.js        URL progetto + chiave PUBLISHABLE (pubblici)
 assets/js/                 moduli ES
 assets/img/                logo StructuRad
-assets/models/corpo.bin    modello 3D del corpo (BodyParts3D, CC BY 4.0)
-assets/models/distretti/   modelli 3D dei 12 distretti (BodyParts3D, CC BY 4.0)
+assets/models/corpo.bin    avatar maschile (BodyParts3D, CC BY 4.0)
+assets/models/corpo-donna.bin  avatar femminile (Human Reference Atlas, NIH, CC BY 4.0)
+assets/models/distretti/   modelli 3D dei distretti (BodyParts3D; seno e pelvi-donna: Human Reference Atlas; CC BY 4.0)
 vendor/                    supabase-js in copia locale (nessun CDN)
 tools/                     script di sviluppo (non pubblicati nel sito)
 supabase/migrations/       migrazioni SQL da eseguire nel SQL Editor
@@ -88,6 +89,10 @@ Come funziona:
 - l'accesso di un PC approvato dal telefono vale al massimo 12 ore, e finisce prima chiudendo il browser o con «Esci»;
 - in **Sicurezza** vedi i PC collegati (con «Chiudi») e le chiavi (con «Revoca»); una chiave revocata non approva più e non legge più i dati;
 - email e password restano come metodo alternativo («Altri metodi»); per registrare un nuovo telefono serve anche il codice dell'app authenticator.
+
+### Migrazione 0010: zona seno
+
+Incolla `supabase/migrations/0010_zona_seno.sql` nel SQL Editor e premi **Run** prima di creare esami nella zona **Seno**: aggiunge `seno` alle zone ammesse. La mappa ha l'interruttore **Uomo / Donna**: il seno c'è solo nell'avatar femminile (sceglierlo dall'elenco passa da solo alla donna) e la pelvi mostra prostata o utero e ovaie secondo l'avatar.
 
 ### Migrazione 0009: metodica degli esami (CTomos)
 
@@ -223,6 +228,6 @@ L'indirizzo è **https://rm.structurad.it/** (diagnostica su `https://rm.structu
 
 `vendor/supabase-js-*.umd.js` è distribuito con licenza MIT (vedi `vendor/supabase-js.LICENSE`).
 `vendor/qrcode-generator-1.4.4.js` (Kazuhiko Arase) è distribuito con licenza MIT (vedi `vendor/qrcode-generator.LICENSE`).
-Il modello 3D `assets/models/corpo.bin` è ricavato da BodyParts3D, © The Database Center for Life Science, licenza CC BY 4.0 (dettagli in `assets/models/ATTRIBUTION.md`).
+Il modello 3D `assets/models/corpo.bin` è ricavato da BodyParts3D, © The Database Center for Life Science, licenza CC BY 4.0; l'avatar femminile (`corpo-donna.bin`), il seno e la pelvi femminile dal Human Reference Atlas (HuBMAP, NIH), licenza CC BY 4.0 (dettagli in `assets/models/ATTRIBUTION.md`).
 Le fette FLAIR dell'intro (`assets/img/intro/`) sono del caso Radiopaedia rID 153576 (Mohd Radhwan Bin Abidin), licenza CC BY-NC-SA 3.0, ridimensionate e convertite in WebP: le versioni modificate restano sotto la stessa licenza.
 Il logo StructuRad appartiene all'autore.
