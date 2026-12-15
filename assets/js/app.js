@@ -8,10 +8,11 @@ import { apriProgress, salvaInSospeso } from './progress.js';
 import * as chiave from './chiave.js';
 import * as importazione from './importa.js';
 import { apriReports, salvaRefertoInSospeso } from './referti.js';
+import { apriBozze, aggiornaContatore } from './bozze.js';
 import { apriSessioneEsgar, chiudiSessioneEsgar } from './esgar.js';
 
 const $ = (id) => document.getElementById(id);
-const ROTTE_PRIVATE = ['progress', 'reports', 'sicurezza'];
+const ROTTE_PRIVATE = ['progress', 'reports', 'sketch', 'sicurezza'];
 const ROTTA_INIZIALE = 'progress';
 
 const stato = {
@@ -348,6 +349,7 @@ async function entra() {
   stato.dentro = true;
   await apriSessioneEsgar();          // il tool ESGAR (retto/) si apre già con il nome dell'account
   await mostraProfilo();
+  aggiornaContatore();               // numero di bozze da Sketch da rivedere, nel menu
   if (!ROTTE_PRIVATE.includes(rottaCorrente())) location.hash = `#/${ROTTA_INIZIALE}`;
   else await suRotta();
 }
@@ -366,6 +368,7 @@ async function suRotta() {
     await apriProgress({ toast });
   }
   if (rotta === 'reports') await apriReports({ toast });
+  if (rotta === 'sketch') await apriBozze({ toast });
   if (rotta === 'sicurezza') await Promise.all([caricaStato(), caricaFattori(), caricaChiavi(), caricaPc()]);
 }
 

@@ -1,0 +1,53 @@
+/* MRInsight — «Da Sketch»: bozze create con StructuRad Sketch */
+
+.dock-badge{
+  min-width:17px; height:17px; padding:0 5px; border-radius:999px; display:inline-grid; place-items:center;
+  font:600 10px/1 var(--mono); color:#fff; background:#2F7DE1; box-shadow:0 0 0 2px rgba(10,22,40,.6);
+}
+.dock-badge[hidden]{display:none;}
+@media (max-width:760px){ .dock-item .dock-badge{display:inline-grid;} .dock-item .dock-badge[hidden]{display:none;} }
+
+.bozze-filtri{display:flex; flex-wrap:wrap; gap:4px; margin:4px 0 12px;}
+.bozze-filtro{
+  display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border-radius:999px; cursor:pointer;
+  border:1px solid var(--border); background:var(--surface); color:var(--muted); font:500 12px var(--sans, inherit);
+}
+.bozze-filtro.attivo{background:var(--accent-bg); color:var(--accent); border-color:transparent;}
+.bozze-filtro-n{font-family:var(--mono); font-size:11px; opacity:.8;}
+
+.bozze-elenco{display:flex; flex-direction:column; gap:2px;}
+.bozza-voce{
+  display:flex; flex-direction:column; gap:2px; text-align:left; width:100%; padding:8px 10px; border-radius:8px;
+  border:none; background:none; cursor:pointer; color:var(--text); font:inherit;
+  transition:background-color .12s ease;
+}
+.bozza-voce:hover{background:var(--surface2);}
+.bozza-voce.attiva{background:var(--accent-bg);}
+.bozza-voce-titolo{font-size:13px; font-weight:500; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+.bozza-voce.attiva .bozza-voce-titolo{color:var(--accent);}
+.bozza-voce-info{font-size:11px; color:var(--muted);}
+
+.bozza-titolo{margin-top:4px;}
+.bozza-pubblica{margin:14px 0 22px;}
+.bozza-modi{display:flex; flex-wrap:wrap; gap:6px 18px; margin-bottom:12px; font-size:13px;}
+.bozza-modi label{display:inline-flex; align-items:center; gap:6px; cursor:pointer;}
+.bozza-modi input:disabled + *{opacity:.5;}
+.bozza-campi{display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:12px; margin-bottom:14px;}
+.bozza-campi select{width:100%;}
+.bozza-bottoni{display:flex; gap:8px; flex-wrap:wrap;}
+.bozza-stato{margin:14px 0 22px;}
+
+.bozza-griglia{display:grid; grid-template-columns:minmax(0, 1fr) 280px; gap:28px; align-items:start;}
+.bozza-anteprima{margin-top:8px;}
+/* anteprima in sola lettura: niente maniglie né comandi di modifica */
+.bozza-anteprima .blocco-lato, .bozza-anteprima .tabella-comandi, .bozza-anteprima .figura-comandi,
+.bozza-anteprima .editor-menu{display:none !important;}
+
+.note-sketch{list-style:none; margin:8px 0 0; padding:0; display:flex; flex-direction:column; gap:10px;}
+.nota-sketch{padding:10px 12px; border-radius:10px; background:var(--surface2); border:1px solid var(--border);}
+.nota-sketch-info{display:block; font:11px var(--mono); color:var(--muted); margin-bottom:4px;}
+.nota-sketch-testo{margin:0; font-size:13px; line-height:1.5; white-space:pre-wrap;}
+
+@media (max-width:980px){
+  .bozza-griglia{grid-template-columns:1fr;}
+}

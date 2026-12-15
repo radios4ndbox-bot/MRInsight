@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-hlZEdEYRe/Kphmb6OwRu2Y3TMQhcAatK2kLhsP5sXvU='; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.supabase.co; connect-src 'self' https://*.supabase.co wss://*.supabase.co; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-7cvWCCoumaLLw1vda1Cq/fXlntOk7q7tkSn0J1eBwn8='; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.supabase.co; connect-src 'self' https://*.supabase.co wss://*.supabase.co; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
 <title>MRInsight · by StructuRad</title>
@@ -16,6 +16,7 @@
 <link rel="stylesheet" href="assets/css/app.css">
 <link rel="stylesheet" href="assets/css/editor.css">
 <link rel="stylesheet" href="assets/css/referti.css">
+<link rel="stylesheet" href="assets/css/bozze.css?v=0.13.0">
 <link rel="stylesheet" href="assets/css/intro.css?v=0.9.9">
 <script src="assets/js/intro-avvio.js?v=0.9.9"></script>
 </head>
@@ -41,6 +42,9 @@
     <a class="dock-item" href="#/reports" data-rotta="reports">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></svg>
       <span>MRI reports</span></a>
+    <a class="dock-item" href="#/sketch" data-rotta="sketch">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>
+      <span>Da Sketch</span><b class="dock-badge" id="badgeSketch" hidden></b></a>
     <a class="dock-item" href="#/sicurezza" data-rotta="sicurezza">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6l8-3z"/><path d="M9 12l2 2 4-4"/></svg>
       <span>Sicurezza</span></a>
@@ -395,6 +399,60 @@
   </section>
 
   <!-- ════ sicurezza ════ -->
+  <section class="vista page page-larga" data-vista="sketch" hidden>
+    <div class="esame-layout bozze-layout">
+      <aside class="esame-lato">
+        <div class="kicker esame-kicker">StructuRad Sketch</div>
+        <div class="esame-nome referti-titolo-lato">Bozze dal reparto</div>
+        <div class="bozze-filtri" id="filtriBozze" role="group" aria-label="Stato delle bozze"></div>
+        <div class="bozze-elenco" id="elencoBozze" role="navigation" aria-label="Bozze"></div>
+        <p class="hint" id="bozzeVuote" hidden></p>
+      </aside>
+
+      <section class="esame-pagina">
+        <div class="pagina-vuota" id="bozzaVuota">
+          <h2>Bozze da Sketch</h2>
+          <p class="lead">Qui arrivano le bozze RM create con StructuRad Sketch sul telefono. Aprine una per rileggerla accanto alle note di partenza, poi pubblicala in un esame del distretto: diventa una pagina normale, da rifinire con l'editor.</p>
+        </div>
+
+        <div id="bozzaAperta" hidden>
+          <div class="kicker" id="infoBozza"></div>
+          <h1 class="pagina-titolo bozza-titolo" id="titoloBozza"></h1>
+          <div class="avviso" id="msgBozza" hidden></div>
+
+          <div class="card bozza-pubblica" id="azioniBozza">
+            <div class="card-body">
+              <div class="bozza-modi" role="radiogroup" aria-label="Dove pubblicare">
+                <label><input type="radio" name="modoBozza" id="modoNuova" checked> Nuova pagina</label>
+                <label id="lblModoAggiungi"><input type="radio" name="modoBozza" id="modoAggiungi"> In fondo a una pagina esistente</label>
+              </div>
+              <div class="bozza-campi">
+                <label class="field"><span class="lab">Esame</span><select id="selEsameBozza"></select></label>
+                <label class="field" id="campoPaginaBozza" hidden><span class="lab">Pagina</span><select id="selPaginaBozza"></select></label>
+              </div>
+              <div class="bozza-bottoni">
+                <button class="btn-primary" type="button" id="btnPubblicaBozza">Pubblica</button>
+                <button class="btn" type="button" id="btnScartaBozza">Scarta</button>
+              </div>
+            </div>
+          </div>
+          <p class="hint bozza-stato" id="statoBozza" hidden></p>
+
+          <div class="bozza-griglia">
+            <div>
+              <div class="kicker">Anteprima</div>
+              <div id="anteprimaBozza" class="bozza-anteprima"></div>
+            </div>
+            <aside>
+              <div class="kicker">Note di partenza</div>
+              <ul class="note-sketch" id="noteBozza"></ul>
+            </aside>
+          </div>
+        </div>
+      </section>
+    </div>
+  </section>
+
   <section class="vista page" data-vista="sicurezza" hidden>
     <header class="page-head pop-section">
       <div class="kicker">Area privata</div>
@@ -549,37 +607,38 @@
 <script type="importmap">
 {
   "imports": {
-    "./assets/js/app.js": "./assets/js/app.js?v=0.12.1",
-    "./assets/js/auth.js": "./assets/js/auth.js?v=0.12.1",
-    "./assets/js/chiave.js": "./assets/js/chiave.js?v=0.12.1",
-    "./assets/js/config.js": "./assets/js/config.js?v=0.12.1",
-    "./assets/js/configuratore3d.js": "./assets/js/configuratore3d.js?v=0.12.1",
-    "./assets/js/corpo3d.js": "./assets/js/corpo3d.js?v=0.12.1",
-    "./assets/js/diagnostica.js": "./assets/js/diagnostica.js?v=0.12.1",
-    "./assets/js/distretto3d.js": "./assets/js/distretto3d.js?v=0.12.1",
-    "./assets/js/editor.js": "./assets/js/editor.js?v=0.12.1",
-    "./assets/js/esame.js": "./assets/js/esame.js?v=0.12.1",
-    "./assets/js/esgar.js": "./assets/js/esgar.js?v=0.12.1",
-    "./assets/js/importa.js": "./assets/js/importa.js?v=0.12.1",
-    "./assets/js/intro-avvio.js": "./assets/js/intro-avvio.js?v=0.12.1",
-    "./assets/js/intro.js": "./assets/js/intro.js?v=0.12.1",
-    "./assets/js/media.js": "./assets/js/media.js?v=0.12.1",
-    "./assets/js/nomodule.js": "./assets/js/nomodule.js?v=0.12.1",
-    "./assets/js/pagine.js": "./assets/js/pagine.js?v=0.12.1",
-    "./assets/js/progress.js": "./assets/js/progress.js?v=0.12.1",
-    "./assets/js/prova3d.js": "./assets/js/prova3d.js?v=0.12.1",
-    "./assets/js/referti.js": "./assets/js/referti.js?v=0.12.1",
-    "./assets/js/referto-modello.js": "./assets/js/referto-modello.js?v=0.12.1",
-    "./assets/js/render3d.js": "./assets/js/render3d.js?v=0.12.1",
-    "./assets/js/sb.js": "./assets/js/sb.js?v=0.12.1",
-    "./assets/js/scena3d.js": "./assets/js/scena3d.js?v=0.12.1",
-    "./assets/js/ui.js": "./assets/js/ui.js?v=0.12.1",
-    "./assets/js/zone.js": "./assets/js/zone.js?v=0.12.1"
+    "./assets/js/app.js": "./assets/js/app.js?v=0.13.0",
+    "./assets/js/auth.js": "./assets/js/auth.js?v=0.13.0",
+    "./assets/js/bozze.js": "./assets/js/bozze.js?v=0.13.0",
+    "./assets/js/chiave.js": "./assets/js/chiave.js?v=0.13.0",
+    "./assets/js/config.js": "./assets/js/config.js?v=0.13.0",
+    "./assets/js/configuratore3d.js": "./assets/js/configuratore3d.js?v=0.13.0",
+    "./assets/js/corpo3d.js": "./assets/js/corpo3d.js?v=0.13.0",
+    "./assets/js/diagnostica.js": "./assets/js/diagnostica.js?v=0.13.0",
+    "./assets/js/distretto3d.js": "./assets/js/distretto3d.js?v=0.13.0",
+    "./assets/js/editor.js": "./assets/js/editor.js?v=0.13.0",
+    "./assets/js/esame.js": "./assets/js/esame.js?v=0.13.0",
+    "./assets/js/esgar.js": "./assets/js/esgar.js?v=0.13.0",
+    "./assets/js/importa.js": "./assets/js/importa.js?v=0.13.0",
+    "./assets/js/intro-avvio.js": "./assets/js/intro-avvio.js?v=0.13.0",
+    "./assets/js/intro.js": "./assets/js/intro.js?v=0.13.0",
+    "./assets/js/media.js": "./assets/js/media.js?v=0.13.0",
+    "./assets/js/nomodule.js": "./assets/js/nomodule.js?v=0.13.0",
+    "./assets/js/pagine.js": "./assets/js/pagine.js?v=0.13.0",
+    "./assets/js/progress.js": "./assets/js/progress.js?v=0.13.0",
+    "./assets/js/prova3d.js": "./assets/js/prova3d.js?v=0.13.0",
+    "./assets/js/referti.js": "./assets/js/referti.js?v=0.13.0",
+    "./assets/js/referto-modello.js": "./assets/js/referto-modello.js?v=0.13.0",
+    "./assets/js/render3d.js": "./assets/js/render3d.js?v=0.13.0",
+    "./assets/js/sb.js": "./assets/js/sb.js?v=0.13.0",
+    "./assets/js/scena3d.js": "./assets/js/scena3d.js?v=0.13.0",
+    "./assets/js/ui.js": "./assets/js/ui.js?v=0.13.0",
+    "./assets/js/zone.js": "./assets/js/zone.js?v=0.13.0"
   }
 }
 </script>
 <script src="vendor/supabase-js-2.119.2.umd.js"></script>
 <script src="vendor/qrcode-generator-1.4.4.js"></script>
-<script type="module" src="assets/js/app.js?v=0.12.1"></script>
+<script type="module" src="assets/js/app.js?v=0.13.0"></script>
 </body>
 </html>
