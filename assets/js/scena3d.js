@@ -10,17 +10,26 @@
 //   onPassaggio(id), onClic(id)
 // }
 
+// Precisione: sui telefoni «mediump» nel fragment shader è un float a 16 bit (massimo ~65.000).
+// I modelli sono in millimetri e la camera sta a migliaia di mm: normalize(vPos) elevava al quadrato
+// valori ~10^7, andava in overflow e i pixel uscivano NaN/trasparenti (sul PC mediump è a 32 bit).
+// Per questo vPos esce dal vertex shader (sempre a 32 bit) già diviso per la dimensione del modello,
+// e il fragment shader usa highp dove il telefono lo supporta.
 const VS = `
 attribute vec3 q; attribute vec3 n;
-uniform vec3 uMin; uniform vec3 uExt; uniform mat4 uP; uniform mat4 uV; uniform mat3 uN;
+uniform vec3 uMin; uniform vec3 uExt; uniform mat4 uP; uniform mat4 uV; uniform mat3 uN; uniform float uScala;
 varying vec3 vN; varying vec3 vPos;
 void main(){
   vec4 p = uV * vec4(uMin + q * uExt, 1.0);
-  vPos = p.xyz; vN = uN * n;
+  vPos = p.xyz / uScala; vN = uN * n;
   gl_Position = uP * p;
 }`;
 const FS = `
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
 precision mediump float;
+#endif
 uniform vec3 uCol; uniform float uAlpha; uniform float uRim;
 varying vec3 vN; varying vec3 vPos;
 void main(){
@@ -141,22 +150,36 @@ export async function creaScena(contenitore, url, opzioni = {}) {
     gl.bindAttribLocation(p, 0, 'q'); gl.bindAttribLocation(p, 1, 'n');
     gl.linkProgram(p);
     const u = {};
-    for (const nome of ['uMin', 'uExt', 'uP', 'uV', 'uN', 'uCol', 'uAlpha', 'uRim']) u[nome] = gl.getUniformLocation(p, nome);
+    for (const nome of ['uMin', 'uExt', 'uP', 'uV', 'uN', 'uCol', 'uAlpha', 'uRim', 'uScala']) u[nome] = gl.getUniformLocation(p, nome);
     return { p, u };
   };
-  const progColore = compila(VS, FS);
-  const progId = compila(VS, FS_ID);
 
   const stileBase = (p) => ({ colore: [0.7, 0.75, 0.85], alpha: 1, rim: 0.2, trasparente: false, selezionabile: true, ...(stile ? stile(p) : {}) });
   const parti = modello.parti.map((p, i) => {
     if (p.i32 && !ext32) return null;
-    const vq = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vq); gl.bufferData(gl.ARRAY_BUFFER, p.q, gl.STATIC_DRAW);
-    const vn = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vn); gl.bufferData(gl.ARRAY_BUFFER, p.nrm, gl.STATIC_DRAW);
-    const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, p.idx, gl.STATIC_DRAW);
-    const st = stileBase(p);
-    return { ...p, vq, vn, ib, tipo: p.i32 ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT, pickId: i + 1, st };
+    return { ...p, tipo: p.i32 ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT, pickId: i + 1, st: stileBase(p) };
   }).filter(Boolean);
   const perId = new Map(parti.map((p) => [p.id, p]));
+
+  // Risorse sulla GPU: create qui e ricreate se il telefono «perde» il contesto WebGL
+  // (iOS e Android lo fanno quando la scheda va in background o manca memoria: senza questo il canvas resta vuoto).
+  let progColore, progId, fb, tex, rb, fbW = 0, fbH = 0, perso = false;
+  function caricaGPU() {
+    progColore = compila(VS, FS);
+    progId = compila(VS, FS_ID);
+    for (const m of parti) {
+      m.vq = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, m.vq); gl.bufferData(gl.ARRAY_BUFFER, m.q, gl.STATIC_DRAW);
+      m.vn = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, m.vn); gl.bufferData(gl.ARRAY_BUFFER, m.nrm, gl.STATIC_DRAW);
+      m.ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, m.ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, m.idx, gl.STATIC_DRAW);
+    }
+    fb = gl.createFramebuffer(); tex = gl.createTexture(); rb = gl.createRenderbuffer();
+    fbW = 0; fbH = 0;
+  }
+  caricaGPU();
+  canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); perso = true; });
+  canvas.addEventListener('webglcontextrestored', () => {
+    try { caricaGPU(); perso = false; ridisegna = true; } catch (err) { console.error('3D: ripristino non riuscito', err); }
+  });
 
   // ───────── camera ─────────
   const v = opzioni.vista || {};
@@ -182,10 +205,6 @@ export async function creaScena(contenitore, url, opzioni = {}) {
     return true;
   }
 
-  const fb = gl.createFramebuffer();
-  const tex = gl.createTexture();
-  const rb = gl.createRenderbuffer();
-  let fbW = 0, fbH = 0;
   function preparaFb(w, h) {
     if (w === fbW && h === fbH) return;
     fbW = w; fbH = h;
@@ -212,6 +231,7 @@ export async function creaScena(contenitore, url, opzioni = {}) {
     if (prog.u.uN) gl.uniformMatrix3fv(prog.u.uN, false, M.N);
     gl.uniform3fv(prog.u.uMin, min);
     gl.uniform3fv(prog.u.uExt, modello.ext);
+    gl.uniform1f(prog.u.uScala, dimensione);
   }
   function disegnaMesh(m) {
     gl.bindBuffer(gl.ARRAY_BUFFER, m.vq);
@@ -260,6 +280,7 @@ export async function creaScena(contenitore, url, opzioni = {}) {
   }
 
   function leggiId(x, y) {
+    if (perso) return null;
     const M = matrici();
     preparaFb(canvas.width, canvas.height);
     gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
@@ -285,7 +306,7 @@ export async function creaScena(contenitore, url, opzioni = {}) {
   function ciclo() {
     // stesso orologio di vola(): il timestamp di requestAnimationFrame può avere un'origine diversa
     const mosso = passoVolo(performance.now());
-    if (mosso || ridisegna) { disegna(); ridisegna = false; }
+    if (!perso && (mosso || ridisegna)) { disegna(); ridisegna = false; }
     anim = requestAnimationFrame(ciclo);
   }
 

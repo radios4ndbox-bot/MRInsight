@@ -18,7 +18,7 @@ export const METODICA = 'rm';
 export const APP = {
   nome: 'MRInsight',
   firma: 'by StructuRad',
-  versione: '0.12.0',
+  versione: '0.12.1',
 };
 
 // Strumenti esterni di MRI reports: si aprono a pagina intera, nella stessa scheda.
